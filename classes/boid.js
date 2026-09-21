@@ -10,7 +10,8 @@ class Boid {
         this.height = height
         // parameters for flock behaviour
         this.fieldOfViewRadius = 100 // for now the boids can see all around them for simplicity
-        this.alignmentFactor = 0.75
+        this.noiseFactor = 30 // how much randomness is added to the boids movement
+        this.alignmentFactor = 0.75 // how much the boid align with the rest of its flock
 
         this.colour = color(random(0, 255), random(0, 255), random(0, 255))
         // these parameters are used in the updateColor function
@@ -23,7 +24,7 @@ class Boid {
         this.acceleration = createVector(0, 0) // resets acceleration 
         // add or remove the following to add noise to the boid's movement, makes the boids look more like living beings
         let noise = p5.Vector.random2D();
-        noise.mult(50)
+        noise.mult(this.noiseFactor)
         this.acceleration.add(noise)
         // alignment
         this.acceleration.add(this.align(flock))
@@ -70,7 +71,7 @@ class Boid {
                 nearbyBoidsNumber++
             }
         }
-        steering.div(nearbyBoidsNumber != 0 ? nearbyBoidsNumber : 0) // computes the average direction vector
+        steering.div(nearbyBoidsNumber != 0 ? nearbyBoidsNumber : 1) // computes the average direction vector
         steering.add(-this.velocity) // computes the steering force
         steering.mult(this.alig) // optional factor for alignment influence
 
