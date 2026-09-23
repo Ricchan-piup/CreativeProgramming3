@@ -8,8 +8,11 @@ class Boid {
         this.velocity = p5.Vector.random2D()
         // this.velocity = createVector(vX, vY)
         this.velocity.setMag(random(10, 30))
-        this.maxSpeed = 50
         this.acceleration = createVector(0, 0)
+        this.maxSpeed = 30
+        this.maxForce = 0;
+        this.bonusSpeed = 0;
+
         // defines the size of the boid
         this.base = base
         this.height = height
@@ -20,9 +23,10 @@ class Boid {
         // The following should be between 0 (no influence) and maxVelocity, 
         // values bigger than maxSpeed don't really have an influence because it will increase
         // the force limit over the maximum speed boids can have, which does not have an effect
-        this.alignmentForce = 0 // how much the boid align with the rest of its flock 
-        this.cohesionForce = 0 // how much the boid cohede with the rest of its flock
-        this.separationForce = 0 // how much the boids avoids packing with the rest of its flock
+        this.alignmentFactor = 0 // how much the boid align with the rest of its flock 
+        this.cohesionFactor = 0 // how much the boid cohede with the rest of its flock
+        this.separationFactor = 0 // how much the boids avoids packing with the rest of its flock
+        this.fleePlayerFactor = 100
 
         this.colour = color(random(0, 255), random(0, 255), random(0, 255))
         // these parameters are used in the updateColor function
@@ -32,22 +36,34 @@ class Boid {
     }
 
     update() {
-        this.alignmentForce = alignSlider.value()
-        this.cohesionForce = cohesionSlider.value()
-        this.separationForce = separationSlider.value()
-        this.noiseForce = noiseSlider.value()
+        this.alignmentFactor = alignSlider.value()
+        this.cohesionFactor = cohesionSlider.value()
+        this.separationFactor = separationSlider.value()
+        // this.noiseForce = noiseSlider.value()
         this.maxSpeed = speedSlider.value()
+        this.maxForce = forceSlider.value()
 
         this.acceleration.mult(0) // resets acceleration 
         // the three components of flock movement
-        this.acceleration.add(this.alignment(flock))
-        this.acceleration.add(this.cohesion(flock))
-        this.acceleration.add(this.separation(flock))
+        let align = this.alignment(flock)
+        let cohesion = this.cohesion(flock)
+        let separate = this.separation(flock)
+        align.mult(this.alignmentFactor)
+        cohesion.mult(this.cohesionFactor)
+        separate.mult(this.separationFactor)
+        this.acceleration.add(align)
+        this.acceleration.add(cohesion)
+        this.acceleration.add(separate)
+
+        let avoidPlayer = this.avoidPlayer()
+        avoidPlayer.mult(this.fleePlayerFactor)
+        this.acceleration.add(avoidPlayer)
+        
         // add or remove the following to add noise to the boid's movement, makes the boids look more like living beings
-        this.acceleration.add(this.noise())
+        // this.acceleration.add(this.noise())
         // update the velocity in terms of the acceleration
         this.velocity.add(p5.Vector.mult(this.acceleration, 1 / deltaTime))
-        this.velocity.limit(this.maxSpeed) // limits the speed to prevent the boid from going too fast in 1 direction
+        this.velocity.limit(this.maxSpeed + this.bonusSpeed) // limits the speed to prevent the boid from going too fast in 1 direction
         // update the position of the boid
         this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
         // this.updateColor() // optional for funny gradient effect
@@ -82,13 +98,13 @@ class Boid {
                 steering.add(boid.velocity)
             }
         }
-        if (nearbyBoidsNumber == 0) return steering// nothing to do if there is no boids around
+        if (nearbyBoidsNumber == 0) return steering // nothing to do if there is no boids around
         steering.div(nearbyBoidsNumber) // computes the average direction vector
         steering.setMag(this.maxSpeed) // tell the void to go in the same direction "at maximum speed" to avoid slowing down too much (see comment below)
         // IMPORTANT -> taking away velocity here allows to compute the steering force, but it results in diminishing the overall velocity (velocity = average - velocity)
         // but average tends to smaller than the actual vector because the boids's velocities dont usually align
         steering.sub(this.velocity) // computes the steering force
-        steering.limit(this.alignmentForce) // optional factor for alignment influence
+        steering.limit(this.maxForce) // optional factor for alignment influence
 
         return steering
         // this.acceleration.add(averageDirection) // I added this at first and it kinda worked, but after looking up more info, i found out the exact formula for steering force
@@ -115,7 +131,7 @@ class Boid {
         steering.setMag(this.maxSpeed) // to go in that direction at max speed
         steering.sub(this.velocity)// gets the steering needed to go in that direction
         // I originally use steering.mult(this.cohesionFactor) but doing so made the boids group very fast, so i changed for limit so that boids kinda turned around each other
-        steering.limit(this.cohesionForce) // optional factor for cohesion influence
+        steering.limit(this.maxForce) // optional factor for cohesion influence
 
         return steering
     }
@@ -124,10 +140,10 @@ class Boid {
         let steering = createVector(0, 0)
         let nearbyBoidsNumber = 0
         for (let boid of boids) {
-            if (this == boid) continue
+            if (this === boid) continue
 
             let distance = p5.Vector.dist(this.position, boid.position)
-            if (distance < this.fieldOfViewRadius / 3) {
+            if (distance < this.fieldOfViewRadius) {
                 nearbyBoidsNumber++
                 let boidRepulsion = p5.Vector.sub(this.position, boid.position) // gets the direction of the vector
                 boidRepulsion.div(sq(distance)) // makes the magnitude inversely proportional to the distance 
@@ -138,7 +154,7 @@ class Boid {
         steering.div(nearbyBoidsNumber)
         steering.setMag(this.maxSpeed) // go in that direction at maxSpeed
         steering.sub(this.velocity) // gets the steering needed to go in that direction
-        steering.limit(this.separationForce)
+        steering.limit(this.maxForce)
         return steering
     }
 
@@ -147,6 +163,28 @@ class Boid {
         noise.mult(this.noiseForce)
         return noise
     }
+
+    avoidPlayer() {
+        let distance = p5.Vector.dist(this.position, player.position)
+        let fleePlayer = createVector(0,0)
+        // boosts the boid's maxSpeed to flee from the player
+        if (distance < this.fieldOfViewRadius/2)
+            {
+                this.bonusSpeed += 1
+            }
+        else {
+            this.bonusSpeed > 0 ? this.bonusSpeed -=1 : this.bonusSpeed = 0
+            return fleePlayer
+        }
+        fleePlayer = p5.Vector.sub(this.position, player.position)
+        fleePlayer.div(sq(distance))
+        fleePlayer.setMag(this.maxSpeed + this.bonusSpeed)
+        fleePlayer.sub(this.velocity)
+        fleePlayer.limit(this.maxForce * 10)
+        return fleePlayer
+        // this.acceleration.mult(this.bonusSpeed)
+    }
+
     // makes the boid appear at the other side of the canvas when it goes off limits
     wrapAroundScreen() {
         if (this.position.x < -CANVASWIDTH / 2 - this.height / 2) {
@@ -162,7 +200,7 @@ class Boid {
         }
     }
 
-    // increases (if the component reached 0 recently) or decreases by 1 (if the component reached 255 recently), 
+    // increases (if the component reached 0 recently) or  decreases by 1 (if the component reached 255 recently), 
     // one of the 3 randomly chosen RGB component of the color
     // this gives a satisfying gradient effect
 

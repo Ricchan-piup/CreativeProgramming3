@@ -6,6 +6,9 @@ class Player {
         this.repulsion = 1000;
         this.height = 30
         this.width = 30
+        this.alignmentForce = 0
+        this.cohesionForce = 0
+        this.separationForce = 50
     }
     update() {
         this.keyBoardInput()
