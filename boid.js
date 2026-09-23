@@ -1,0 +1,198 @@
+// TODO: instore a desired speed at which boids are comfortable going, and a max speed at which they can go when they avoid the player
+// TODO: instore boid weights for alignment, cohesion and separation, the player should be have a big separation weight to make the boids move away from him
+
+class Boid {
+    constructor(x = 0, y = 0, vX = 10, vY = 0, base = 10, height = 20) {
+        this.position = createVector(random(CANVASWIDTH), random(CANVASHEIGHT))
+        // this.position = createVector(x, y)
+        this.velocity = p5.Vector.random2D()
+        // this.velocity = createVector(vX, vY)
+        this.velocity.setMag(random(10, 30))
+        this.maxSpeed = 50
+        this.acceleration = createVector(0, 0)
+        // defines the size of the boid
+        this.base = base
+        this.height = height
+        // parameters for flock behaviour
+        this.fieldOfViewRadius = 100 // for now the boids can see all around them for simplicity
+        this.noiseForce = 0 // how much randomness is added to the boids movement
+
+        // The following should be between 0 (no influence) and maxVelocity, 
+        // values bigger than maxSpeed don't really have an influence because it will increase
+        // the force limit over the maximum speed boids can have, which does not have an effect
+        this.alignmentForce = 0 // how much the boid align with the rest of its flock 
+        this.cohesionForce = 0 // how much the boid cohede with the rest of its flock
+        this.separationForce = 0 // how much the boids avoids packing with the rest of its flock
+
+        this.colour = color(random(0, 255), random(0, 255), random(0, 255))
+        // these parameters are used in the updateColor function
+        this.redAddition = 5
+        this.greenAddition = 3
+        this.blueAddition = 1
+    }
+
+    update() {
+        this.alignmentForce = alignSlider.value()
+        this.cohesionForce = cohesionSlider.value()
+        this.separationForce = separationSlider.value()
+        this.noiseForce = noiseSlider.value()
+        this.maxSpeed = speedSlider.value()
+
+        this.acceleration.mult(0) // resets acceleration 
+        // the three components of flock movement
+        this.acceleration.add(this.alignment(flock))
+        this.acceleration.add(this.cohesion(flock))
+        this.acceleration.add(this.separation(flock))
+        // add or remove the following to add noise to the boid's movement, makes the boids look more like living beings
+        this.acceleration.add(this.noise())
+        // update the velocity in terms of the acceleration
+        this.velocity.add(p5.Vector.mult(this.acceleration, 1 / deltaTime))
+        this.velocity.limit(this.maxSpeed) // limits the speed to prevent the boid from going too fast in 1 direction
+        // update the position of the boid
+        this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
+        // this.updateColor() // optional for funny gradient effect
+        this.wrapAroundScreen()
+    }
+
+    // display the boid in the direction of its velocity with its corresponding colour
+    display() {
+        push()
+        fill(this.colour)
+        let theta = this.velocity.heading() + PI / 2
+        translate(this.position.x, this.position.y)
+        rotate(theta)
+        triangle(0, - this.height / 2,
+            - this.base / 2, this.height / 2,
+            this.base / 2, this.height / 2)
+        pop()
+    }
+
+    // align its velocity to the direction other boids are flying to 
+    alignment(boids) {
+        let steering = createVector(0, 0)
+        let nearbyBoidsNumber = 0
+
+        // computes the sum of the direction of nearby boids
+        for (let boid of boids) {
+            if (this === boid) continue // doesn't take into consideration its own velocity
+
+            let distance = p5.Vector.dist(this.position, boid.position)
+            if (distance < this.fieldOfViewRadius) {
+                nearbyBoidsNumber++
+                steering.add(boid.velocity)
+            }
+        }
+        if (nearbyBoidsNumber == 0) return steering// nothing to do if there is no boids around
+        steering.div(nearbyBoidsNumber) // computes the average direction vector
+        steering.setMag(this.maxSpeed) // tell the void to go in the same direction "at maximum speed" to avoid slowing down too much (see comment below)
+        // IMPORTANT -> taking away velocity here allows to compute the steering force, but it results in diminishing the overall velocity (velocity = average - velocity)
+        // but average tends to smaller than the actual vector because the boids's velocities dont usually align
+        steering.sub(this.velocity) // computes the steering force
+        steering.limit(this.alignmentForce) // optional factor for alignment influence
+
+        return steering
+        // this.acceleration.add(averageDirection) // I added this at first and it kinda worked, but after looking up more info, i found out the exact formula for steering force
+    }
+
+    cohesion(boids) {
+        let steering = createVector(0, 0)
+        let nearbyBoidsNumber = 0
+
+        // computes the sum of the direction of nearby boids
+        for (let boid of boids) {
+            if (this === boid)
+                continue // doesn't take into consideration its own velocity
+
+            let distance = p5.Vector.dist(this.position, boid.position)
+            if (distance < this.fieldOfViewRadius) {
+                nearbyBoidsNumber++
+                steering.add(boid.position)
+            }
+        }
+        if (nearbyBoidsNumber == 0) return steering // nothing to do if there is no boids around
+        steering.div(nearbyBoidsNumber) // divide by number of boids or 1 if numberOfBoids = 0
+        steering.sub(this.position) // gets a unit vector pointing toward the center of all the boids
+        steering.setMag(this.maxSpeed) // to go in that direction at max speed
+        steering.sub(this.velocity)// gets the steering needed to go in that direction
+        // I originally use steering.mult(this.cohesionFactor) but doing so made the boids group very fast, so i changed for limit so that boids kinda turned around each other
+        steering.limit(this.cohesionForce) // optional factor for cohesion influence
+
+        return steering
+    }
+
+    separation(boids) {
+        let steering = createVector(0, 0)
+        let nearbyBoidsNumber = 0
+        for (let boid of boids) {
+            if (this == boid) continue
+
+            let distance = p5.Vector.dist(this.position, boid.position)
+            if (distance < this.fieldOfViewRadius / 3) {
+                nearbyBoidsNumber++
+                let boidRepulsion = p5.Vector.sub(this.position, boid.position) // gets the direction of the vector
+                boidRepulsion.div(sq(distance)) // makes the magnitude inversely proportional to the distance 
+                steering.add(boidRepulsion)
+            }
+        }
+        if (nearbyBoidsNumber == 0) return steering // nothing to do if there is no boids around
+        steering.div(nearbyBoidsNumber)
+        steering.setMag(this.maxSpeed) // go in that direction at maxSpeed
+        steering.sub(this.velocity) // gets the steering needed to go in that direction
+        steering.limit(this.separationForce)
+        return steering
+    }
+
+    noise() {
+        let noise = p5.Vector.random2D();
+        noise.mult(this.noiseForce)
+        return noise
+    }
+    // makes the boid appear at the other side of the canvas when it goes off limits
+    wrapAroundScreen() {
+        if (this.position.x < -CANVASWIDTH / 2 - this.height / 2) {
+            this.position.x += CANVASWIDTH + this.height / 2;
+        } else if (this.position.x > CANVASWIDTH / 2 + this.height / 2) {
+            this.position.x -= CANVASWIDTH + this.height / 2
+        }
+
+        if (this.position.y < -CANVASHEIGHT / 2 - this.height / 2) {
+            this.position.y += CANVASHEIGHT + this.height / 2;
+        } else if (this.position.y > CANVASHEIGHT / 2 + this.height / 2) {
+            this.position.y -= CANVASHEIGHT + this.height / 2
+        }
+    }
+
+    // increases (if the component reached 0 recently) or decreases by 1 (if the component reached 255 recently), 
+    // one of the 3 randomly chosen RGB component of the color
+    // this gives a satisfying gradient effect
+
+    updateColor() {
+        let colour = int(random(0, 3))
+
+        switch (colour) {
+            case 0:
+                this.colour.setRed(red(this.colour) + this.redAddition)
+                if (red(this.colour) > 255 || red(this.colour) < 0)
+                    this.redAddition *= -1
+
+            case 1:
+                this.colour.setGreen(green(this.colour) + this.greenAddition)
+                if (green(this.colour) > 255 || green(this.colour) < 0)
+                    this.greenAddition *= -1
+            case 2:
+                this.colour.setBlue(blue(this.colour) + this.blueAddition)
+                if (blue(this.colour) > 255 || blue(this.colour) < 0)
+                    this.blueAddition *= -1
+
+        }
+    }
+
+    //TODO: eventually add this but not now, the boids can't see past the screen wrap for now
+    // isInFieldOfView(otherBoid) {
+    //     let distance = p5.Vector.dist(this.position, boid.position)
+    //         if (distance < this.fieldOfViewRadius) 
+    //         {
+    //             return true
+    //         } else if (abs(this.position.y - otherBoid.position.y))
+    // }
+}
