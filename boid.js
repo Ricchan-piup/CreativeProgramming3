@@ -2,8 +2,8 @@
 // TODO: instore boid weights for alignment, cohesion and separation, the player should be have a big separation weight to make the boids move away from him
 
 class Boid {
-    constructor(x = 0, y = 0, vX = 10, vY = 0, base = 10, height = 20) {
-        this.position = createVector(random(CANVASWIDTH), random(CANVASHEIGHT))
+    constructor(colour = null, x = 0, y = 0, vX = 10, vY = 0, base = 10, height = 20) {
+        this.position = createVector(random(-CANVASWIDTH/2 + CANVASOFFSET, CANVASWIDTH/2 - CANVASOFFSET), random(-CANVASHEIGHT/2 + CANVASOFFSET, CANVASHEIGHT/2 - CANVASOFFSET))
         // this.position = createVector(x, y)
         this.velocity = p5.Vector.random2D()
         // this.velocity = createVector(vX, vY)
@@ -28,7 +28,7 @@ class Boid {
         this.separationFactor = 0 // how much the boids avoids packing with the rest of its flock
         this.fleePlayerFactor = 100
 
-        this.colour = color(random(0, 255), random(0, 255), random(0, 255))
+        this.colour = colour || color(random(0, 255), random(0, 255), random(0, 255))
         // these parameters are used in the updateColor function
         this.redAddition = 5
         this.greenAddition = 3
@@ -58,6 +58,8 @@ class Boid {
         let avoidPlayer = this.avoidPlayer()
         avoidPlayer.mult(this.fleePlayerFactor)
         this.acceleration.add(avoidPlayer)
+
+        this.boundaries(CANVASOFFSET + 20)
         
         // add or remove the following to add noise to the boid's movement, makes the boids look more like living beings
         // this.acceleration.add(this.noise())
@@ -67,7 +69,7 @@ class Boid {
         // update the position of the boid
         this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
         // this.updateColor() // optional for funny gradient effect
-        this.wrapAroundScreen()
+        // this.wrapAroundScreen()
     }
 
     // display the boid in the direction of its velocity with its corresponding colour
@@ -170,7 +172,7 @@ class Boid {
         // boosts the boid's maxSpeed to flee from the player
         if (distance < this.fieldOfViewRadius/2)
             {
-                this.bonusSpeed += 1
+                this.bonusSpeed += 2
             }
         else {
             this.bonusSpeed > 0 ? this.bonusSpeed -=1 : this.bonusSpeed = 0
@@ -180,9 +182,36 @@ class Boid {
         fleePlayer.div(sq(distance))
         fleePlayer.setMag(this.maxSpeed + this.bonusSpeed)
         fleePlayer.sub(this.velocity)
-        fleePlayer.limit(this.maxForce * 10)
+        fleePlayer.limit(this.maxForce * 5)
         return fleePlayer
         // this.acceleration.mult(this.bonusSpeed)
+    }
+
+    boundaries(offset) {
+        let desired = null
+        if (this.position.x < -CANVASWIDTH/2 + offset) {
+            desired = createVector(this.maxSpeed, this.velocity.y)
+        } else if (this.position.x > CANVASWIDTH/2 - offset) {
+            desired = createVector(-this.maxSpeed, this.velocity.y)
+        }
+
+        if (this.position.y < -CANVASHEIGHT/2 + offset) {
+            desired = createVector(this.velocity.x, this.maxSpeed)
+        } else if (this.position.y > CANVASHEIGHT/2 - offset) {
+            desired = createVector(this.velocity.x, -this.maxSpeed)
+        }
+
+        if (desired !== null) {
+            this.bonusSpeed += 1
+            desired.normalize()
+            desired.mult(this.maxSpeed + this.bonusSpeed)
+            let steer = p5.Vector.sub(desired, this.velocity)
+            steer.limit(this.maxForce * 100)
+            this.acceleration.add(steer)
+        } else {
+            if (this.avoidPlayer.mag == 0)
+            this.bonusSpeed > 0 ? this.bonusSpeed -=1 : this.bonusSpeed = 0
+        }
     }
 
     // makes the boid appear at the other side of the canvas when it goes off limits

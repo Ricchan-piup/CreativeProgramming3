@@ -2,7 +2,7 @@ class Player {
     constructor() {
         this.position = createVector(0, 0)
         this.velocity = createVector(0, 0)
-        this.maxSpeed = 50
+        this.maxSpeed = 60
         this.repulsion = 1000;
         this.height = 30
         this.width = 30
@@ -13,7 +13,7 @@ class Player {
     update() {
         this.keyBoardInput()
         this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
-        this.wrapAroundScreen()
+        this.boundaries(CANVASOFFSET)
     }
 
     display() {
@@ -25,20 +25,35 @@ class Player {
 
         if (keyIsDown(UP_ARROW)) {
             this.velocity.y -= this.maxSpeed
-        } 
+        }
         if (keyIsDown(DOWN_ARROW)) {
             this.velocity.y += this.maxSpeed
         }
 
         if (keyIsDown(LEFT_ARROW)) {
             this.velocity.x -= this.maxSpeed
-        } 
+        }
         if (keyIsDown(RIGHT_ARROW)) {
             this.velocity.x += this.maxSpeed
         }
 
         if (this.velocity.x > 0 && this.velocity.y > 0) {
-            this.velocity.setMag(sqrt(2)*this.maxSpeed)
+            this.velocity.setMag(sqrt(2) * this.maxSpeed)
+        }
+    }
+
+    boundaries(offset) {
+        let desired = null
+        if (this.position.x < -CANVASWIDTH / 2 + offset) {
+            this.position.x = -CANVASWIDTH / 2 + offset
+        } else if (this.position.x > CANVASWIDTH / 2 - offset) {
+            this.position.x = CANVASWIDTH / 2 - offset
+        }
+
+        if (this.position.y < -CANVASHEIGHT / 2 + offset) {
+            this.position.y = -CANVASHEIGHT / 2 + offset
+        } else if (this.position.y > CANVASHEIGHT / 2 - offset) {
+            this.position.y = CANVASHEIGHT / 2 - offset
         }
     }
 
