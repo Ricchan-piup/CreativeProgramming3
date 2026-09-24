@@ -3,7 +3,7 @@
 
 class Boid {
     constructor(colour = null, x = 0, y = 0, vX = 10, vY = 0, base = 10, height = 20) {
-        this.position = createVector(random(-CANVASWIDTH/2 + CANVASOFFSET, CANVASWIDTH/2 - CANVASOFFSET), random(-CANVASHEIGHT/2 + CANVASOFFSET, CANVASHEIGHT/2 - CANVASOFFSET))
+        this.position = createVector(random(-CANVASWIDTH / 2 + CANVASOFFSET, CANVASWIDTH / 2 - CANVASOFFSET), random(-CANVASHEIGHT / 2 + CANVASOFFSET, CANVASHEIGHT / 2 - CANVASOFFSET))
         // this.position = createVector(x, y)
         this.velocity = p5.Vector.random2D()
         // this.velocity = createVector(vX, vY)
@@ -11,7 +11,8 @@ class Boid {
         this.acceleration = createVector(0, 0)
         this.maxSpeed = 30
         this.maxForce = 0;
-        this.bonusSpeed = 0;
+        this.playerBonusSpeed = 0;
+        this.enclosureBonusSpeed = 0;
 
         // defines the size of the boid
         this.base = base
@@ -54,18 +55,19 @@ class Boid {
         this.acceleration.add(align)
         this.acceleration.add(cohesion)
         this.acceleration.add(separate)
+        this.acceleration.add(this.noise().mult(this.noiseForce))
 
         let avoidPlayer = this.avoidPlayer()
         avoidPlayer.mult(this.fleePlayerFactor)
         this.acceleration.add(avoidPlayer)
 
         this.boundaries(CANVASOFFSET + 20)
-        
+
         // add or remove the following to add noise to the boid's movement, makes the boids look more like living beings
         // this.acceleration.add(this.noise())
         // update the velocity in terms of the acceleration
         this.velocity.add(p5.Vector.mult(this.acceleration, 1 / deltaTime))
-        this.velocity.limit(this.maxSpeed + this.bonusSpeed) // limits the speed to prevent the boid from going too fast in 1 direction
+        this.velocity.limit(this.maxSpeed + this.playerBonusSpeed + this.enclosureBonusSpeed) // limits the speed to prevent the boid from going too fast in 1 direction
         // update the position of the boid
         this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
         // this.updateColor() // optional for funny gradient effect
@@ -162,55 +164,54 @@ class Boid {
 
     noise() {
         let noise = p5.Vector.random2D();
-        noise.mult(this.noiseForce)
+        noise.limit(this.maxForce)
         return noise
     }
 
     avoidPlayer() {
         let distance = p5.Vector.dist(this.position, player.position)
-        let fleePlayer = createVector(0,0)
+        let fleePlayer = createVector(0, 0)
         // boosts the boid's maxSpeed to flee from the player
-        if (distance < this.fieldOfViewRadius/2)
-            {
-                this.bonusSpeed += 2
-            }
+        if (distance < this.fieldOfViewRadius) {
+            this.playerBonusSpeed += 1/(distance * 0.1) // more control
+            // this.playerBonusSpeed += 2 // divide fieldOfViewRadius by two in that case
+        }
         else {
-            this.bonusSpeed > 0 ? this.bonusSpeed -=1 : this.bonusSpeed = 0
+            this.playerBonusSpeed > 0 ? this.playerBonusSpeed -= 2 : this.playerBonusSpeed = 0
             return fleePlayer
         }
         fleePlayer = p5.Vector.sub(this.position, player.position)
-        fleePlayer.div(sq(distance))
-        fleePlayer.setMag(this.maxSpeed + this.bonusSpeed)
+        // fleePlayer.div(sq(distance))
+        fleePlayer.setMag(this.maxSpeed + this.playerBonusSpeed)
         fleePlayer.sub(this.velocity)
-        fleePlayer.limit(this.maxForce * 5)
+        fleePlayer.limit(this.maxForce * 5) // this is a pretty random value but it works well for now
         return fleePlayer
-        // this.acceleration.mult(this.bonusSpeed)
+        // this.acceleration.mult(this.playerBonusSpeed)
     }
 
     boundaries(offset) {
-        let desired = null
-        if (this.position.x < -CANVASWIDTH/2 + offset) {
-            desired = createVector(this.maxSpeed, this.velocity.y)
-        } else if (this.position.x > CANVASWIDTH/2 - offset) {
-            desired = createVector(-this.maxSpeed, this.velocity.y)
+        let desired = createVector(0, 0)
+        if (this.position.x < -CANVASWIDTH / 2 + offset) {
+            desired = createVector(this.maxSpeed + this.enclosureBonusSpeed, this.velocity.y)
+        } else if (this.position.x > CANVASWIDTH / 2 - offset) {
+            desired = createVector(-(this.maxSpeed + this.enclosureBonusSpeed), this.velocity.y)
         }
 
-        if (this.position.y < -CANVASHEIGHT/2 + offset) {
-            desired = createVector(this.velocity.x, this.maxSpeed)
-        } else if (this.position.y > CANVASHEIGHT/2 - offset) {
-            desired = createVector(this.velocity.x, -this.maxSpeed)
+        if (this.position.y < -CANVASHEIGHT / 2 + offset) {
+            desired = createVector(this.velocity.x, this.maxSpeed + this.enclosureBonusSpeed)
+        } else if (this.position.y > CANVASHEIGHT / 2 - offset) {
+            desired = createVector(this.velocity.x, -(this.maxSpeed + this.enclosureBonusSpeed))
         }
 
-        if (desired !== null) {
-            this.bonusSpeed += 1
+        if (desired.mag() != 0) {
+            this.enclosureBonusSpeed += 2
             desired.normalize()
-            desired.mult(this.maxSpeed + this.bonusSpeed)
+            desired.mult(this.maxSpeed + this.enclosureBonusSpeed)
             let steer = p5.Vector.sub(desired, this.velocity)
-            steer.limit(this.maxForce * 100)
             this.acceleration.add(steer)
         } else {
-            if (this.avoidPlayer.mag == 0)
-            this.bonusSpeed > 0 ? this.bonusSpeed -=1 : this.bonusSpeed = 0
+            this.enclosureBonusSpeed > 1 ? this.enclosureBonusSpeed *= 0.8 : this.enclosureBonusSpeed = 1
+            this.enclosureBonusForce > 1 ? this.enclosureBonusForce *= 0.8 : this.enclosureBonusForce = 1
         }
     }
 

@@ -10,15 +10,15 @@ let player;
 function setup() {
     createCanvas(CANVASWIDTH, CANVASHEIGHT, WEBGL);
     alignSlider = createSlider(0, 50, 30, 0.1)
-    cohesionSlider = createSlider(0, 50, 25, 0.1)
-    separationSlider = createSlider(0, 50, 20, 0.1)
+    cohesionSlider = createSlider(0, 50, 30, 0.1)
+    separationSlider = createSlider(0, 50, 25, 0.1)
     // noiseSlider = createSlider(0, 50, 5, 0.1)
     speedSlider = createSlider(0, 50, 10, 0.1)
     forceSlider = createSlider(0, 1, 0.2 , 0.01)
 
     player = new Player()
 
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 25; i++) {
         flock.push(new Boid(color(123, 255 ,255)))
         flock.push(new Boid(color(255, 123, 255)))
     }
