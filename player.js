@@ -21,6 +21,7 @@ class Player {
     }
 
     keyBoardInput() {
+        //#region KeyboardInput
         // this.velocity.mult(0)
 
         // if (keyIsDown(UP_ARROW)) {
@@ -30,16 +31,17 @@ class Player {
         //     this.velocity.y += this.maxSpeed
         // }
 
-        // if (keyIsDown(LEFT_ARROW)) {
-        //     this.velocity.x -= this.maxSpeed
-        // }
-        // if (keyIsDown(RIGHT_ARROW)) {
-        //     this.velocity.x += this.maxSpeed
-        // }
+            // if (keyIsDown(LEFT_ARROW)) {
+            //     this.velocity.x -= this.maxSpeed
+            // }
+            // if (keyIsDown(RIGHT_ARROW)) {
+            //     this.velocity.x += this.maxSpeed
+            // }
 
         // if (this.velocity.x > 0 && this.velocity.y > 0) {
         //     this.velocity.setMag(sqrt(2) * this.maxSpeed)
         // }
+        //#endregion KeyboardInput
         this.position = createVector(mouseX - width/2, mouseY - height/2)
     }
 
@@ -55,20 +57,6 @@ class Player {
             this.position.y = -CANVASHEIGHT / 2 + offset
         } else if (this.position.y > CANVASHEIGHT / 2 - offset) {
             this.position.y = CANVASHEIGHT / 2 - offset
-        }
-    }
-
-    wrapAroundScreen() {
-        if (this.position.x < -CANVASWIDTH / 2 - this.height / 2) {
-            this.position.x += CANVASWIDTH + this.height / 2;
-        } else if (this.position.x > CANVASWIDTH / 2 + this.height / 2) {
-            this.position.x -= CANVASWIDTH + this.height / 2
-        }
-
-        if (this.position.y < -CANVASHEIGHT / 2 - this.height / 2) {
-            this.position.y += CANVASHEIGHT + this.height / 2;
-        } else if (this.position.y > CANVASHEIGHT / 2 + this.height / 2) {
-            this.position.y -= CANVASHEIGHT + this.height / 2
         }
     }
 }

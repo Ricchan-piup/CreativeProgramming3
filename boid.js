@@ -17,7 +17,7 @@ class Boid {
         this.height = height
         // parameters for flock behaviour
         this.fieldOfViewRadius = 100 // for now the boids can see all around them for simplicity
-        this.noiseForce = 0 // how much randomness is added to the boids movement
+         // how much randomness is added to the boids movement
 
         // The following should be between 0 (no influence) and maxVelocity, 
         // values bigger than maxSpeed don't really have an influence because it will increase
@@ -25,58 +25,55 @@ class Boid {
         this.alignmentFactor = 0 // how much the boid align with the rest of its flock 
         this.cohesionFactor = 0 // how much the boid cohede with the rest of its flock
         this.separationFactor = 0 // how much the boids avoids packing with the rest of its flock
+        this.noiseFactor = 0
         this.fleePlayerFactor = 100
 
         this.colour = colour || color(random(0, 255), random(0, 255), random(0, 255))
-        // these parameters are used in the updateColor function
-        this.redAddition = 5
-        this.greenAddition = 3
-        this.blueAddition = 1
+
+        this.flock = undefined // used in the flock
+        this.index = undefined // used in the flock
     }
 
     update() {
+        // update values of factors based on sliders
         this.alignmentFactor = alignSlider.value()
         this.cohesionFactor = cohesionSlider.value()
         this.separationFactor = separationSlider.value()
-        this.noiseForce = noiseSlider.value()
+        this.noiseFactor = noiseSlider.value()
         this.maxSpeed = speedSlider.value()
         this.maxForce = forceSlider.value()
-
-        this.acceleration.mult(0) // resets acceleration 
+        // resets acceleration 
+        this.acceleration.mult(0) 
         // the three components of flock movement
         let align = this.alignment(flock)
         let cohesion = this.cohesion(flock)
         let separate = this.separation(flock)
         let noise = this.wandering()
+        // multiply by the factors
         align.mult(this.alignmentFactor)
         cohesion.mult(this.cohesionFactor)
         separate.mult(this.separationFactor)
-        noise.mult(this.noiseForce)
+        noise.mult(this.noiseFactor)
+        // update acceleration
         this.acceleration.add(align)
         this.acceleration.add(cohesion)
         this.acceleration.add(separate)
         this.acceleration.add(noise)
-        // this.acceleration.add(this.noise().mult(this.noiseForce))
-
+        // avoid the player
         let avoidPlayer = this.avoidPlayer()
         avoidPlayer.mult(this.fleePlayerFactor)
         this.acceleration.add(avoidPlayer)
-
+        // noise
         this.wandering()
         this.boundaries(CANVASOFFSET + 20)
-
-        // add or remove the following to add noise to the boid's movement, makes the boids look more like living beings
-        // this.acceleration.add(this.noise())
         // update the velocity in terms of the acceleration
         this.velocity.add(p5.Vector.mult(this.acceleration, 1 / deltaTime))
-
+        // clamps the velocity of the boid so that is always moves at maxSpeed
         let magnitude = this.velocity.mag();
         let justifiedMagnitude = constrain(magnitude, this.maxSpeed, this.maxSpeed + this.playerBonusSpeed + this.enclosureBonusSpeed)
-        this.velocity.setMag(justifiedMagnitude) // clamps velocity between those two values
+        this.velocity.setMag(justifiedMagnitude)
         // update the position of the boid
         this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
-        // this.updateColor() // optional for funny gradient effect
-        // this.wrapAroundScreen()
     }
 
     // display the boid in the direction of its velocity with its corresponding colour
@@ -172,6 +169,7 @@ class Boid {
         let angularAcceleration = random(-0.5, 0.5);
         this.wanderingAngle += angularAcceleration
         let direction = p5.Vector.setMag(this.velocity, 50)
+        // do something
         let nextPosition = p5.Vector.add(this.position, direction);
         let noise = createVector(10*cos(this.wanderingAngle), 10*sin(this.wanderingAngle))
         let recalculatedNextPosition = p5.Vector.add(nextPosition, noise)
@@ -181,6 +179,8 @@ class Boid {
         steering.limit(this.maxForce)
 
         return steering
+        // use the following to debug
+
         // push()
         // noFill()
         
@@ -188,15 +188,8 @@ class Boid {
         // line(nextPosition.x, nextPosition.y, recalculatedNextPosition.x, recalculatedNextPosition.y)
         // line(this.position.x, this.position.y, this.position.x+desiredVelocity.x, this.position.y+desiredVelocity.y)
         // // circle(nextPosition.x , nextPosition.y, 10)
-        // pop()
-        
+        // pop()   
     }
-
-    // noise() {
-    //     let noise = p5.Vector.random2D();
-    //     noise.limit(this.maxForce)
-    //     return noise
-    // }
 
     avoidPlayer() {
         let distance = p5.Vector.dist(this.position, player.position)
@@ -217,6 +210,10 @@ class Boid {
         fleePlayer.limit(this.maxForce * 5) // this is a pretty random value but it works well for now
         return fleePlayer
         // this.acceleration.mult(this.playerBonusSpeed)
+    }
+
+    die() {
+
     }
 
     boundaries(offset) {
@@ -244,53 +241,4 @@ class Boid {
             this.enclosureBonusForce > 1 ? this.enclosureBonusForce *= 0.8 : this.enclosureBonusForce = 1
         }
     }
-
-    // makes the boid appear at the other side of the canvas when it goes off limits
-    wrapAroundScreen() {
-        if (this.position.x < -CANVASWIDTH / 2 - this.height / 2) {
-            this.position.x += CANVASWIDTH + this.height / 2;
-        } else if (this.position.x > CANVASWIDTH / 2 + this.height / 2) {
-            this.position.x -= CANVASWIDTH + this.height / 2
-        }
-
-        if (this.position.y < -CANVASHEIGHT / 2 - this.height / 2) {
-            this.position.y += CANVASHEIGHT + this.height / 2;
-        } else if (this.position.y > CANVASHEIGHT / 2 + this.height / 2) {
-            this.position.y -= CANVASHEIGHT + this.height / 2
-        }
-    }
-
-    // increases (if the component reached 0 recently) or  decreases by 1 (if the component reached 255 recently), 
-    // one of the 3 randomly chosen RGB component of the color
-    // this gives a satisfying gradient effect
-
-    updateColor() {
-        let colour = int(random(0, 3))
-
-        switch (colour) {
-            case 0:
-                this.colour.setRed(red(this.colour) + this.redAddition)
-                if (red(this.colour) > 255 || red(this.colour) < 0)
-                    this.redAddition *= -1
-
-            case 1:
-                this.colour.setGreen(green(this.colour) + this.greenAddition)
-                if (green(this.colour) > 255 || green(this.colour) < 0)
-                    this.greenAddition *= -1
-            case 2:
-                this.colour.setBlue(blue(this.colour) + this.blueAddition)
-                if (blue(this.colour) > 255 || blue(this.colour) < 0)
-                    this.blueAddition *= -1
-
-        }
-    }
-
-    //TODO: eventually add this but not now, the boids can't see past the screen wrap for now
-    // isInFieldOfView(otherBoid) {
-    //     let distance = p5.Vector.dist(this.position, boid.position)
-    //         if (distance < this.fieldOfViewRadius) 
-    //         {
-    //             return true
-    //         } else if (abs(this.position.y - otherBoid.position.y))
-    // }
 }

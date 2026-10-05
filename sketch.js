@@ -12,7 +12,7 @@ function setup() {
     alignSlider = createSlider(0, 20, 20, 0.1)
     cohesionSlider = createSlider(0, 20, 30, 0.1)
     separationSlider = createSlider(0, 30, 30, 0.1)
-    noiseSlider = createSlider(0, 50, 5, 0.1)
+    noiseSlider = createSlider(0, 30, 15, 0.1)
     speedSlider = createSlider(0, 50, 10, 0.1)
     forceSlider = createSlider(0, 1, 0.2 , 0.01)
 
@@ -23,9 +23,9 @@ function setup() {
         flock.push(new Boid(color(255, 123, 255)))
     }
 
+    enemyTest = new Enemy(createVector(0, 0), 20, 15, color(255, 100, 100))
     // flock.push(new Boid(-50, 0, 20, 0))
     // flock.push(new Boid(50, 0, -20, 0))
-
 }
 
 function draw() {
@@ -38,6 +38,9 @@ function draw() {
 
     player.update()
     player.display()
+
+    enemyTest.update(flock)
+    enemyTest.display()
 
     for (let boid of flock) {
         if (boid != player) {

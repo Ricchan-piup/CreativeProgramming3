@@ -1,0 +1,7 @@
+class ChasingState {
+    constructor(owner) {
+        
+    }
+
+    
+}
