@@ -9,10 +9,10 @@ let player;
 
 function setup() {
     createCanvas(CANVASWIDTH, CANVASHEIGHT, WEBGL);
-    alignSlider = createSlider(0, 50, 30, 0.1)
-    cohesionSlider = createSlider(0, 50, 30, 0.1)
-    separationSlider = createSlider(0, 50, 25, 0.1)
-    // noiseSlider = createSlider(0, 50, 5, 0.1)
+    alignSlider = createSlider(0, 20, 20, 0.1)
+    cohesionSlider = createSlider(0, 20, 30, 0.1)
+    separationSlider = createSlider(0, 30, 30, 0.1)
+    noiseSlider = createSlider(0, 50, 5, 0.1)
     speedSlider = createSlider(0, 50, 10, 0.1)
     forceSlider = createSlider(0, 1, 0.2 , 0.01)
 

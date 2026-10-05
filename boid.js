@@ -1,6 +1,3 @@
-// TODO: instore a desired speed at which boids are comfortable going, and a max speed at which they can go when they avoid the player
-// TODO: instore boid weights for alignment, cohesion and separation, the player should be have a big separation weight to make the boids move away from him
-
 class Boid {
     constructor(colour = null, x = 0, y = 0, vX = 10, vY = 0, base = 10, height = 20) {
         this.position = createVector(random(-CANVASWIDTH / 2 + CANVASOFFSET, CANVASWIDTH / 2 - CANVASOFFSET), random(-CANVASHEIGHT / 2 + CANVASOFFSET, CANVASHEIGHT / 2 - CANVASOFFSET))
@@ -9,10 +6,11 @@ class Boid {
         // this.velocity = createVector(vX, vY)
         this.velocity.setMag(random(10, 30))
         this.acceleration = createVector(0, 0)
-        this.maxSpeed = 30
+        this.maxSpeed = 10;
         this.maxForce = 0;
         this.playerBonusSpeed = 0;
         this.enclosureBonusSpeed = 0;
+        this.wanderingAngle = 0
 
         // defines the size of the boid
         this.base = base
@@ -40,7 +38,7 @@ class Boid {
         this.alignmentFactor = alignSlider.value()
         this.cohesionFactor = cohesionSlider.value()
         this.separationFactor = separationSlider.value()
-        // this.noiseForce = noiseSlider.value()
+        this.noiseForce = noiseSlider.value()
         this.maxSpeed = speedSlider.value()
         this.maxForce = forceSlider.value()
 
@@ -49,25 +47,32 @@ class Boid {
         let align = this.alignment(flock)
         let cohesion = this.cohesion(flock)
         let separate = this.separation(flock)
+        let noise = this.wandering()
         align.mult(this.alignmentFactor)
         cohesion.mult(this.cohesionFactor)
         separate.mult(this.separationFactor)
+        noise.mult(this.noiseForce)
         this.acceleration.add(align)
         this.acceleration.add(cohesion)
         this.acceleration.add(separate)
-        this.acceleration.add(this.noise().mult(this.noiseForce))
+        this.acceleration.add(noise)
+        // this.acceleration.add(this.noise().mult(this.noiseForce))
 
         let avoidPlayer = this.avoidPlayer()
         avoidPlayer.mult(this.fleePlayerFactor)
         this.acceleration.add(avoidPlayer)
 
+        this.wandering()
         this.boundaries(CANVASOFFSET + 20)
 
         // add or remove the following to add noise to the boid's movement, makes the boids look more like living beings
         // this.acceleration.add(this.noise())
         // update the velocity in terms of the acceleration
         this.velocity.add(p5.Vector.mult(this.acceleration, 1 / deltaTime))
-        this.velocity.limit(this.maxSpeed + this.playerBonusSpeed + this.enclosureBonusSpeed) // limits the speed to prevent the boid from going too fast in 1 direction
+
+        let magnitude = this.velocity.mag();
+        let justifiedMagnitude = constrain(magnitude, this.maxSpeed, this.maxSpeed + this.playerBonusSpeed + this.enclosureBonusSpeed)
+        this.velocity.setMag(justifiedMagnitude) // clamps velocity between those two values
         // update the position of the boid
         this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
         // this.updateColor() // optional for funny gradient effect
@@ -141,40 +146,65 @@ class Boid {
     }
 
     separation(boids) {
+        let desiredSeparation = this.base*2
         let steering = createVector(0, 0)
         let nearbyBoidsNumber = 0
         for (let boid of boids) {
             if (this === boid) continue
 
             let distance = p5.Vector.dist(this.position, boid.position)
-            if (distance < this.fieldOfViewRadius) {
+            if (distance < desiredSeparation) {
                 nearbyBoidsNumber++
                 let boidRepulsion = p5.Vector.sub(this.position, boid.position) // gets the direction of the vector
-                boidRepulsion.div(sq(distance)) // makes the magnitude inversely proportional to the distance 
+                boidRepulsion.setMag(1/distance)
                 steering.add(boidRepulsion)
             }
         }
         if (nearbyBoidsNumber == 0) return steering // nothing to do if there is no boids around
-        steering.div(nearbyBoidsNumber)
+        // steering.div(nearbyBoidsNumber) // deleting them makes the separation more spontaneous
         steering.setMag(this.maxSpeed) // go in that direction at maxSpeed
         steering.sub(this.velocity) // gets the steering needed to go in that direction
         steering.limit(this.maxForce)
         return steering
     }
 
-    noise() {
-        let noise = p5.Vector.random2D();
-        noise.limit(this.maxForce)
-        return noise
+    wandering() {
+        let angularAcceleration = random(-0.5, 0.5);
+        this.wanderingAngle += angularAcceleration
+        let direction = p5.Vector.setMag(this.velocity, 50)
+        let nextPosition = p5.Vector.add(this.position, direction);
+        let noise = createVector(10*cos(this.wanderingAngle), 10*sin(this.wanderingAngle))
+        let recalculatedNextPosition = p5.Vector.add(nextPosition, noise)
+
+        let desiredVelocity = p5.Vector.sub(recalculatedNextPosition, this.position).setMag(this.velocity.mag())
+        let steering = p5.Vector.sub(desiredVelocity, this.velocity)
+        steering.limit(this.maxForce)
+
+        return steering
+        // push()
+        // noFill()
+        
+        // circle(nextPosition.x, nextPosition.y, 50)
+        // line(nextPosition.x, nextPosition.y, recalculatedNextPosition.x, recalculatedNextPosition.y)
+        // line(this.position.x, this.position.y, this.position.x+desiredVelocity.x, this.position.y+desiredVelocity.y)
+        // // circle(nextPosition.x , nextPosition.y, 10)
+        // pop()
+        
     }
+
+    // noise() {
+    //     let noise = p5.Vector.random2D();
+    //     noise.limit(this.maxForce)
+    //     return noise
+    // }
 
     avoidPlayer() {
         let distance = p5.Vector.dist(this.position, player.position)
         let fleePlayer = createVector(0, 0)
         // boosts the boid's maxSpeed to flee from the player
-        if (distance < this.fieldOfViewRadius) {
-            this.playerBonusSpeed += 1/(distance * 0.1) // more control
-            // this.playerBonusSpeed += 2 // divide fieldOfViewRadius by two in that case
+        if (distance < this.fieldOfViewRadius/2) {
+            // this.playerBonusSpeed += 2/(distance * 0.1) // more control
+            this.playerBonusSpeed += 2 // divide fieldOfViewRadius by two in that case
         }
         else {
             this.playerBonusSpeed > 0 ? this.playerBonusSpeed -= 2 : this.playerBonusSpeed = 0

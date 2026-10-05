@@ -21,25 +21,26 @@ class Player {
     }
 
     keyBoardInput() {
-        this.velocity.mult(0)
+        // this.velocity.mult(0)
 
-        if (keyIsDown(UP_ARROW)) {
-            this.velocity.y -= this.maxSpeed
-        }
-        if (keyIsDown(DOWN_ARROW)) {
-            this.velocity.y += this.maxSpeed
-        }
+        // if (keyIsDown(UP_ARROW)) {
+        //     this.velocity.y -= this.maxSpeed
+        // }
+        // if (keyIsDown(DOWN_ARROW)) {
+        //     this.velocity.y += this.maxSpeed
+        // }
 
-        if (keyIsDown(LEFT_ARROW)) {
-            this.velocity.x -= this.maxSpeed
-        }
-        if (keyIsDown(RIGHT_ARROW)) {
-            this.velocity.x += this.maxSpeed
-        }
+        // if (keyIsDown(LEFT_ARROW)) {
+        //     this.velocity.x -= this.maxSpeed
+        // }
+        // if (keyIsDown(RIGHT_ARROW)) {
+        //     this.velocity.x += this.maxSpeed
+        // }
 
-        if (this.velocity.x > 0 && this.velocity.y > 0) {
-            this.velocity.setMag(sqrt(2) * this.maxSpeed)
-        }
+        // if (this.velocity.x > 0 && this.velocity.y > 0) {
+        //     this.velocity.setMag(sqrt(2) * this.maxSpeed)
+        // }
+        this.position = createVector(mouseX - width/2, mouseY - height/2)
     }
 
     boundaries(offset) {
