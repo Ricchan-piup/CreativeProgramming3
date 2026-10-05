@@ -45,9 +45,9 @@ class Boid {
         // resets acceleration 
         this.acceleration.mult(0) 
         // the three components of flock movement
-        let align = this.alignment(flock)
-        let cohesion = this.cohesion(flock)
-        let separate = this.separation(flock)
+        let align = this.alignment(flock.boids)
+        let cohesion = this.cohesion(flock.boids)
+        let separate = this.separation(flock.boids)
         let noise = this.wandering()
         // multiply by the factors
         align.mult(this.alignmentFactor)
@@ -213,7 +213,7 @@ class Boid {
     }
 
     die() {
-
+        this.flock.removeBoid(this)
     }
 
     boundaries(offset) {

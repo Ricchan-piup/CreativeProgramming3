@@ -1,8 +1,8 @@
-  let timer = -501;
-  const CHASING = 0;
-  const ATTACKING = 1;  
+let timer = -501;
+const CHASING = 0;
+const ATTACKING = 1;
 
-  class Enemy {
+class Enemy {
     constructor(initialPos, maxSpeed, size, color) {
         this.position = createVector(initialPos.x, initialPos.y)
         this.velocity = createVector(0, 0)
@@ -11,7 +11,7 @@
         this.target = undefined
         this.color = color
         this.state = CHASING
-        
+
         this.attackTime = 500;
         this.stateTimer = 0;
     }
@@ -24,15 +24,15 @@
         pop()
     }
 
-    update(flock) {
+    update(boids) {
         if (this.state === CHASING) {
-            this.updateTarget(flock)
+            this.updateTarget(boids)
             this.seekTarget()
             this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
         } else if (this.state === ATTACKING) {
             if (millis() >= this.stateTimer + this.attackTime) {
                 this.enterState(CHASING)
-            } 
+            }
         }
 
     }
@@ -42,12 +42,12 @@
         this.velocity.setMag(this.maxSpeed)
     }
 
-    updateTarget(flock) {
+    updateTarget(boids) {
         if (millis() >= 500 + timer) {
-            let closestBoid = flock[0] 
+            let closestBoid = boids[0]
             // get closestBoid
             let distance = p5.Vector.dist(this.position, closestBoid.position)
-            for (let boid of flock) {
+            for (let boid of boids) {
                 let candidateDistance = p5.Vector.dist(this.position, boid.position)
                 if (candidateDistance < distance) {
                     closestBoid = boid
@@ -55,7 +55,7 @@
                 }
             }
             this.target = closestBoid
-            if (distance < this.size*2) {
+            if (distance < this.size * 2) {
                 this.enterState(ATTACKING)
             }
             timer = millis()
@@ -66,11 +66,12 @@
         if (state === ATTACKING) {
             console.log("ATTACK!")
             this.state = ATTACKING
+            this.target.die()
             this.stateTimer = millis();
         } else if (state === CHASING) {
             console.log("CHASE!")
             timer = -501
             this.state = CHASING
-        }   
+        }
     }
-  }
+}
