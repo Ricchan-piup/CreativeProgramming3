@@ -8,8 +8,8 @@ class Boid {
         this.acceleration = createVector(0, 0)
         this.maxSpeed = 10;
         this.maxForce = 0;
-        this.playerBonusSpeed = 0;
-        this.enclosureBonusSpeed = 0;
+        this.playerBonusSpeed = 0; // this is used to increase the velocity of the boid when the player gets to close / alternatively distance between boids and player can also be used but this gives a smoother acceleration
+        this.boundariesBonusSpeed = 1; // this is used to bring back boids inside the boundaries when they go off bound
         this.wanderingAngle = 0
 
         // defines the size of the boid
@@ -28,10 +28,11 @@ class Boid {
         this.noiseFactor = 0
         this.fleePlayerFactor = 100
 
-        this.colour = colour || color(random(0, 255), random(0, 255), random(0, 255))
+        this.colour = colour || color(random(0, 255), random(0, 255), random(0, 255)) // color of the boid, a random color is given if the color is not specified during intialization
 
-        this.flock = undefined // used in the flock
-        this.index = undefined // used in the flock
+        // those two attributes are necessary to add and remove boids to a flock
+        this.flock = undefined 
+        this.index = undefined 
     }
 
     update() {
@@ -70,7 +71,7 @@ class Boid {
         this.velocity.add(p5.Vector.mult(this.acceleration, 1 / deltaTime))
         // clamps the velocity of the boid so that is always moves at maxSpeed
         let magnitude = this.velocity.mag();
-        let justifiedMagnitude = constrain(magnitude, this.maxSpeed, this.maxSpeed + this.playerBonusSpeed + this.enclosureBonusSpeed)
+        let justifiedMagnitude = constrain(magnitude, this.maxSpeed, this.maxSpeed + this.playerBonusSpeed + this.boundariesBonusSpeed)
         this.velocity.setMag(justifiedMagnitude)
         // update the position of the boid
         this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
@@ -225,25 +226,25 @@ class Boid {
     boundaries(offset) {
         let desired = createVector(0, 0)
         if (this.position.x < -CANVASWIDTH / 2 + offset) {
-            desired = createVector(this.maxSpeed + this.enclosureBonusSpeed, this.velocity.y)
+            desired = createVector(this.maxSpeed + this.boundariesBonusSpeed, this.velocity.y)
         } else if (this.position.x > CANVASWIDTH / 2 - offset) {
-            desired = createVector(-(this.maxSpeed + this.enclosureBonusSpeed), this.velocity.y)
+            desired = createVector(-(this.maxSpeed + this.boundariesBonusSpeed), this.velocity.y)
         }
 
         if (this.position.y < -CANVASHEIGHT / 2 + offset) {
-            desired = createVector(this.velocity.x, this.maxSpeed + this.enclosureBonusSpeed)
+            desired = createVector(this.velocity.x, this.maxSpeed + this.boundariesBonusSpeed)
         } else if (this.position.y > CANVASHEIGHT / 2 - offset) {
-            desired = createVector(this.velocity.x, -(this.maxSpeed + this.enclosureBonusSpeed))
+            desired = createVector(this.velocity.x, -(this.maxSpeed + this.boundariesBonusSpeed))
         }
 
         if (desired.mag() != 0) {
-            this.enclosureBonusSpeed += 2
+            this.boundariesBonusSpeed += 2
             desired.normalize()
-            desired.mult(this.maxSpeed + this.enclosureBonusSpeed)
+            desired.mult(this.maxSpeed + this.boundariesBonusSpeed)
             let steer = p5.Vector.sub(desired, this.velocity)
             this.acceleration.add(steer)
         } else {
-            this.enclosureBonusSpeed > 1 ? this.enclosureBonusSpeed *= 0.8 : this.enclosureBonusSpeed = 1
+            this.boundariesBonusSpeed > 1 ? this.boundariesBonusSpeed *= 0.8 : this.boundariesBonusSpeed = 1
             this.enclosureBonusForce > 1 ? this.enclosureBonusForce *= 0.8 : this.enclosureBonusForce = 1
         }
     }
