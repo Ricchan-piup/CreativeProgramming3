@@ -1,21 +1,21 @@
-// Data structure needed to mamage the flock(s) of boids
+// Data structure needed to mamage a flock of elements, it updates the index of the element 
 class Flock {
     constructor() {
-        this.boids = [] // all the boids in the flock
+        this.elements = [] // all the boids in the flock
     }
 
     // adds a boid to the flock and assigns an index to it
-    addBoid(boid) {
-        this.boids.push(boid)
+    addElement(boid) {
+        this.elements.push(boid)
         boid.flock = this
-        boid.index = this.boids.length - 1
+        boid.index = this.elements.length - 1
     }
 
     // removes a boid from the flock and update the indices of the next boids in the flock
-    removeBoid(boid) {
+    removeElement(boid) {
         let index = boid.index
-        this.boids.splice(boid.index, 1)
-        for (let i = index; i<this.boids.length; i++)
-            this.boids[i].index -= 1;
+        this.elements.splice(boid.index, 1)
+        for (let i = index; i<this.elements.length; i++)
+            this.elements[i].index -= 1;
     }
 }

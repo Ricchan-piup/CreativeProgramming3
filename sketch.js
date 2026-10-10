@@ -3,8 +3,11 @@ const CANVASHEIGHT = 1000;
 const CANVASOFFSET = 100;
 let alignSlider, cohesionSlider, separationSlider, noiseSlider, speedSlider, forceSlider;
 
-let player;
-let flock;
+let player
+let boids
+let enemies 
+let enemy
+
 
 function setup() {
     createCanvas(CANVASWIDTH, CANVASHEIGHT, WEBGL);
@@ -15,17 +18,18 @@ function setup() {
     speedSlider = createSlider(0, 50, 10, 0.1)
     forceSlider = createSlider(0, 1, 0.2 , 0.01)
 
-    flock = new Flock()
+    boids = new Flock()
     player = new Player()
+    enemies = new Flock()
 
     for (let i = 0; i < 25; i++) {
-        flock.addBoid(new Boid(color(123, 255 ,255)))
-        flock.addBoid(new Boid(color(255, 123, 255)))
+       new Boid(boids, color(123, 255 ,255))
+       new Boid(boids, color(255, 123, 255))
     }
 
-    enemyTest = new Enemy(createVector(0, 0), 20, 15, color(255, 100, 100))
-    // flock.push(new Boid(-50, 0, 20, 0))
-    // flock.push(new Boid(50, 0, -20, 0))
+    enemy = new Enemy(enemies, createVector(0, 0), 10, 15, color(255, 100, 100))
+    // boids.push(new Boid(-50, 0, 20, 0))
+    // boids.push(new Boid(50, 0, -20, 0))
 }
 
 function draw() {
@@ -39,13 +43,18 @@ function draw() {
     player.update()
     player.display()
 
-    enemyTest.update(flock.boids)
-    enemyTest.display()
-
-    for (let boid of flock.boids) {
+    
+    for (let boid of boids.elements) {
         if (boid != player) {
             boid.update()
             boid.display()
         }
     }
-}
+
+    for (let enemy of enemies.elements) {
+        enemy.update(boids.elements)
+        enemy.display()
+    }
+
+    }
+

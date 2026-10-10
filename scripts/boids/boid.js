@@ -1,5 +1,5 @@
 class Boid {
-    constructor(colour = null, x = 0, y = 0, vX = 10, vY = 0, base = 10, height = 20) {
+    constructor(flock, colour = null, x = 0, y = 0, vX = 10, vY = 0, base = 10, height = 20) {
         this.position = createVector(random(-CANVASWIDTH / 2 + CANVASOFFSET, CANVASWIDTH / 2 - CANVASOFFSET), random(-CANVASHEIGHT / 2 + CANVASOFFSET, CANVASHEIGHT / 2 - CANVASOFFSET))
         // this.position = createVector(x, y)
         this.velocity = p5.Vector.random2D()
@@ -10,7 +10,7 @@ class Boid {
         this.maxForce = 0;
         this.playerBonusSpeed = 0; // this is used to increase the velocity of the boid when the player gets to close / alternatively distance between boids and player can also be used but this gives a smoother acceleration
         this.boundariesBonusSpeed = 1; // this is used to bring back boids inside the boundaries when they go off bound
-        this.wanderingAngle = 0
+        this.wanderingAngle = 0 // used in wandering()
 
         // defines the size of the boid
         this.base = base
@@ -31,8 +31,9 @@ class Boid {
         this.colour = colour || color(random(0, 255), random(0, 255), random(0, 255)) // color of the boid, a random color is given if the color is not specified during intialization
 
         // those two attributes are necessary to add and remove boids to a flock
-        this.flock = undefined 
         this.index = undefined 
+
+        flock.addElement(this)
     }
 
     update() {
@@ -46,9 +47,9 @@ class Boid {
         // resets acceleration 
         this.acceleration.mult(0) 
         // the three components of flock movement
-        let align = this.alignment(flock.boids)
-        let cohesion = this.cohesion(flock.boids)
-        let separate = this.separation(flock.boids)
+        let align = this.alignment(boids.elements)
+        let cohesion = this.cohesion(boids.elements)
+        let separate = this.separation(boids.elements)
         let noise = this.wandering()
         // multiply by the factors
         align.mult(this.alignmentFactor)
@@ -219,7 +220,7 @@ class Boid {
 
     // use when a boid is killed by an enemy
     die() {
-        this.flock.removeBoid(this)
+        boids.removeElement(this)
     }
 
     // keeps the boids inside the boundaries of the map
