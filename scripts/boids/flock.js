@@ -1,3 +1,4 @@
+// Data structure needed to mamage the flock(s) of boids
 class Flock {
     constructor() {
         this.boids = []

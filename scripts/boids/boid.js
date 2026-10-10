@@ -165,6 +165,9 @@ class Boid {
         return steering
     }
 
+    // adds some noise to the movement of the boids by making them wander around, however this acts on boids individually
+    // I will maybe try to add some "overall" noise that makes a whole flock change its direction
+    // some way to do that might be to make invisible food spawn at some point that the boids in the same flock steer toward to
     wandering() {
         let angularAcceleration = random(-0.5, 0.5);
         this.wanderingAngle += angularAcceleration
@@ -191,6 +194,7 @@ class Boid {
         // pop()   
     }
 
+    // make the boids avoid the player
     avoidPlayer() {
         let distance = p5.Vector.dist(this.position, player.position)
         let fleePlayer = createVector(0, 0)
@@ -212,10 +216,12 @@ class Boid {
         // this.acceleration.mult(this.playerBonusSpeed)
     }
 
+    // use when a boid is killed by an enemy
     die() {
         this.flock.removeBoid(this)
     }
 
+    // keeps the boids inside the boundaries of the map
     boundaries(offset) {
         let desired = createVector(0, 0)
         if (this.position.x < -CANVASWIDTH / 2 + offset) {
