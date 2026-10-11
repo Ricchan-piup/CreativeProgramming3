@@ -1,3 +1,6 @@
+// import { Boid } from "./scripts/boid.js"
+// import { Enemy } from "./scripts/enemy.js"
+
 const CANVASWIDTH = 1000;
 const CANVASHEIGHT = 1000;
 const CANVASOFFSET = 100;
@@ -28,6 +31,7 @@ function setup() {
     }
 
     enemy = new Enemy(enemies, createVector(0, 0), 10, 15, color(255, 100, 100))
+    console.log(enemies.elements[0].attackTime)
     // boids.push(new Boid(-50, 0, 20, 0))
     // boids.push(new Boid(50, 0, -20, 0))
 }
@@ -57,4 +61,5 @@ function draw() {
     }
 
     }
+
 

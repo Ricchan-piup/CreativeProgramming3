@@ -1,24 +1,26 @@
 let timer = -501;
 
-
 class Enemy {
     constructor(flock, initialPos, maxSpeed, size, color) {
         this.CHASING = 0
         this.ATTACKING = 1
+        this.state = this.CHASING // the initial state of the enemy should be CHASING
 
         // AN ENEMY MUST BE IN A FLOCK  
         // flock.addElement sets the flock and index
         this.flock = undefined
         this.index = undefined 
-        flock.addElement(this)  
+        flock.addElement(this)
+        this.target = undefined // the target is the closest boid to the enemy
+
 
         this.position = createVector(initialPos.x, initialPos.y)
         this.velocity = createVector(0, 0)
         this.maxSpeed = maxSpeed
+        this.hp = new HealthBar(this, 10)
+
         this.size = size
-        this.target = undefined // set by calling UpdateTarget
         this.color = color
-        this.state = this.CHASING // the initial state of the enemy should be CHASING
 
         this.attackTime = 500; // the enemy can't do anything for that long after attacking   
     }
@@ -51,7 +53,7 @@ class Enemy {
         this.velocity.setMag(this.maxSpeed)
     }
 
-    // Sets the target to the closest boid in the   fprovided
+    // Sets the target to the closest boid in the flock of boids provided
     updateTarget(boidFlock) {
         if (millis() >= 500 + timer) {
             let closestBoid = boidFlock.elements[0]
@@ -76,7 +78,7 @@ class Enemy {
     enterState(state) {
         if (state === this.ATTACKING) {
             this.state = this.ATTACKING
-            this.target.die()
+            this.target.hp.takeDamage(1)
             // setTimeout usually execute the passed function in the global scope, so the this keyword becomes window
             // using .bind(this) makes it execute the function in the scope specified as the parameter (this in this case)
             // another method is to use an arrow function. () => {}
@@ -87,6 +89,4 @@ class Enemy {
             this.state = this.CHASING
         }
     }
-
-
 }

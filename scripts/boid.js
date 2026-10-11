@@ -3,13 +3,13 @@ class Boid {
         this.WANDERING = 0
         this.ATTACKING = 1
         this.state = this.WANDERING
-
+        
         // A BOID MUST BELONG TO A FLOCK
         // flock.addElements sets the flock and index
         this.flock = undefined
         this.index = undefined 
         flock.addElement(this)
-
+        this.target = undefined
 
         this.position = createVector(random(-CANVASWIDTH / 2 + CANVASOFFSET, CANVASWIDTH / 2 - CANVASOFFSET), random(-CANVASHEIGHT / 2 + CANVASOFFSET, CANVASHEIGHT / 2 - CANVASOFFSET))
         // this.position = createVector(x, y)
@@ -22,14 +22,15 @@ class Boid {
         this.playerBonusSpeed = 0; // this is used to increase the velocity of the boid when the player gets to close / alternatively distance between boids and player can also be used but this gives a smoother acceleration
         this.boundariesBonusSpeed = 1; // this is used to bring back boids inside the boundaries when they go off bound
         this.wanderingAngle = 0 // used in wandering()
+        this.fieldOfViewRadius = 100 // for now the boids can see all around them for simplicity
+        this.attackingRadius = 20; // the target is the closest enemy to the boid
+        this.hp = new HealthBar(this, 1)
+
 
         // defines the size of the boid
         this.base = base
         this.height = height
         // parameters for flock behaviour
-        this.fieldOfViewRadius = 100 // for now the boids can see all around them for simplicity
-        // how much randomness is added to the boids movement
-
         // The following should be between 0 (no influence) and maxVelocity, 
         // values bigger than maxSpeed don't really have an influence because it will increase
         // the force limit over the maximum speed boids can have, which does not have an effect
@@ -85,6 +86,7 @@ class Boid {
             this.velocity.setMag(justifiedMagnitude)
             // update the position of the boid
             this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
+            this.updateTarget(enemyFlock) // update the target after moving, if the target is close enough, switch to ATTACKING state
         } else if (this.state === this.ATTACKING) {
 
         }
@@ -230,8 +232,32 @@ class Boid {
         // this.acceleration.mult(this.playerBonusSpeed)
     }
 
-    updateClosestEnemy(enemyFlock) {
+    // Sets the target to the closest enemy in the flock of enemies provided
+    // Also switched the state of the boid to attacking if the target is close enough
+    updateTarget(enemyFlock) {
+        let closestBoid = enemyFlock.elements[0]
+        // get closestBoid
+        let distance = p5.Vector.dist(this.position, closestBoid.position)
+        for (let enemy of enemyFlock.elements) {
+            let candidateDistance = p5.Vector.dist(this.position, enemy.position)
+            if (candidateDistance < distance) {
+                closestBoid = enemy
+                distance = candidateDistance
+            }
+        }
+        this.target = closestBoid
+        if (distance < this.attackingRadius) {
+            this.enterState(this.ATTACKING)
+        }
+    }
 
+    enterState(state) {
+        if (state === this.ATTACKING) {
+            this.state = this.ATTACKING
+            // attack target
+        } else if (state === this.WANDERING) {
+            this.state = this.WANDERING
+        }
     }
 
     // use when a boid is killed by an enemy
