@@ -1,5 +1,16 @@
 class Boid {
     constructor(flock, colour = null, x = 0, y = 0, vX = 10, vY = 0, base = 10, height = 20) {
+        this.WANDERING = 0
+        this.ATTACKING = 1
+        this.state = this.WANDERING
+
+        // A BOID MUST BELONG TO A FLOCK
+        // flock.addElements sets the flock and index
+        this.flock = undefined
+        this.index = undefined 
+        flock.addElement(this)
+
+
         this.position = createVector(random(-CANVASWIDTH / 2 + CANVASOFFSET, CANVASWIDTH / 2 - CANVASOFFSET), random(-CANVASHEIGHT / 2 + CANVASOFFSET, CANVASHEIGHT / 2 - CANVASOFFSET))
         // this.position = createVector(x, y)
         this.velocity = p5.Vector.random2D()
@@ -17,7 +28,7 @@ class Boid {
         this.height = height
         // parameters for flock behaviour
         this.fieldOfViewRadius = 100 // for now the boids can see all around them for simplicity
-         // how much randomness is added to the boids movement
+        // how much randomness is added to the boids movement
 
         // The following should be between 0 (no influence) and maxVelocity, 
         // values bigger than maxSpeed don't really have an influence because it will increase
@@ -31,51 +42,52 @@ class Boid {
         this.colour = colour || color(random(0, 255), random(0, 255), random(0, 255)) // color of the boid, a random color is given if the color is not specified during intialization
 
         // those two attributes are necessary to add and remove boids to a flock
-        this.index = undefined 
-
-        flock.addElement(this)
     }
 
-    update() {
+    update(boidFlock, enemyFlock) {
         // update values of factors based on sliders
-        this.alignmentFactor = alignSlider.value()
-        this.cohesionFactor = cohesionSlider.value()
-        this.separationFactor = separationSlider.value()
-        this.noiseFactor = noiseSlider.value()
-        this.maxSpeed = speedSlider.value()
-        this.maxForce = forceSlider.value()
-        // resets acceleration 
-        this.acceleration.mult(0) 
-        // the three components of flock movement
-        let align = this.alignment(boids.elements)
-        let cohesion = this.cohesion(boids.elements)
-        let separate = this.separation(boids.elements)
-        let noise = this.wandering()
-        // multiply by the factors
-        align.mult(this.alignmentFactor)
-        cohesion.mult(this.cohesionFactor)
-        separate.mult(this.separationFactor)
-        noise.mult(this.noiseFactor)
-        // update acceleration
-        this.acceleration.add(align)
-        this.acceleration.add(cohesion)
-        this.acceleration.add(separate)
-        this.acceleration.add(noise)
-        // avoid the player
-        let avoidPlayer = this.avoidPlayer()
-        avoidPlayer.mult(this.fleePlayerFactor)
-        this.acceleration.add(avoidPlayer)
-        // noise
-        this.wandering()
-        this.boundaries(CANVASOFFSET + 20)
-        // update the velocity in terms of the acceleration
-        this.velocity.add(p5.Vector.mult(this.acceleration, 1 / deltaTime))
-        // clamps the velocity of the boid so that is always moves at maxSpeed
-        let magnitude = this.velocity.mag();
-        let justifiedMagnitude = constrain(magnitude, this.maxSpeed, this.maxSpeed + this.playerBonusSpeed + this.boundariesBonusSpeed)
-        this.velocity.setMag(justifiedMagnitude)
-        // update the position of the boid
-        this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
+        if (this.state === this.WANDERING) {
+            this.alignmentFactor = alignSlider.value()
+            this.cohesionFactor = cohesionSlider.value()
+            this.separationFactor = separationSlider.value()
+            this.noiseFactor = noiseSlider.value()
+            this.maxSpeed = speedSlider.value()
+            this.maxForce = forceSlider.value()
+            // resets acceleration 
+            this.acceleration.mult(0)
+            // the three components of flock movement
+            let align = this.alignment(boidFlock.elements)
+            let cohesion = this.cohesion(boidFlock.elements)
+            let separate = this.separation(boidFlock.elements)
+            let noise = this.wandering()
+            // multiply by the factors
+            align.mult(this.alignmentFactor)
+            cohesion.mult(this.cohesionFactor)
+            separate.mult(this.separationFactor)
+            noise.mult(this.noiseFactor)
+            // update acceleration
+            this.acceleration.add(align)
+            this.acceleration.add(cohesion)
+            this.acceleration.add(separate)
+            this.acceleration.add(noise)
+            // avoid the player
+            let avoidPlayer = this.avoidPlayer()
+            avoidPlayer.mult(this.fleePlayerFactor)
+            this.acceleration.add(avoidPlayer)
+            // noise
+            this.wandering()
+            this.boundaries(CANVASOFFSET + 20)
+            // update the velocity in terms of the acceleration
+            this.velocity.add(p5.Vector.mult(this.acceleration, 1 / deltaTime))
+            // clamps the velocity of the boid so that is always moves at maxSpeed
+            let magnitude = this.velocity.mag();
+            let justifiedMagnitude = constrain(magnitude, this.maxSpeed, this.maxSpeed + this.playerBonusSpeed + this.boundariesBonusSpeed)
+            this.velocity.setMag(justifiedMagnitude)
+            // update the position of the boid
+            this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
+        } else if (this.state === this.ATTACKING) {
+
+        }
     }
 
     // display the boid in the direction of its velocity with its corresponding colour
@@ -92,12 +104,12 @@ class Boid {
     }
 
     // align its velocity to the direction other boids are flying to 
-    alignment(boids) {
+    alignment(boidFlock) {
         let steering = createVector(0, 0)
         let nearbyBoidsNumber = 0
 
-        // computes the sum of the direction of nearby boids
-        for (let boid of boids) {
+        // computes the sum of the direction of nearby boidFlock
+        for (let boid of boidFlock) {
             if (this === boid) continue // doesn't take into consideration its own velocity
 
             let distance = p5.Vector.dist(this.position, boid.position)
@@ -106,11 +118,11 @@ class Boid {
                 steering.add(boid.velocity)
             }
         }
-        if (nearbyBoidsNumber == 0) return steering // nothing to do if there is no boids around
+        if (nearbyBoidsNumber == 0) return steering // nothing to do if there is no boidFlock around
         steering.div(nearbyBoidsNumber) // computes the average direction vector
         steering.setMag(this.maxSpeed) // tell the void to go in the same direction "at maximum speed" to avoid slowing down too much (see comment below)
         // IMPORTANT -> taking away velocity here allows to compute the steering force, but it results in diminishing the overall velocity (velocity = average - velocity)
-        // but average tends to smaller than the actual vector because the boids's velocities dont usually align
+        // but average tends to smaller than the actual vector because the boidFlock's velocities dont usually align
         steering.sub(this.velocity) // computes the steering force
         steering.limit(this.maxForce) // optional factor for alignment influence
 
@@ -118,12 +130,12 @@ class Boid {
         // this.acceleration.add(averageDirection) // I added this at first and it kinda worked, but after looking up more info, i found out the exact formula for steering force
     }
 
-    cohesion(boids) {
+    cohesion(boidFlock) {
         let steering = createVector(0, 0)
         let nearbyBoidsNumber = 0
 
-        // computes the sum of the direction of nearby boids
-        for (let boid of boids) {
+        // computes the sum of the direction of nearby boidFlock
+        for (let boid of boidFlock) {
             if (this === boid)
                 continue // doesn't take into consideration its own velocity
 
@@ -133,33 +145,33 @@ class Boid {
                 steering.add(boid.position)
             }
         }
-        if (nearbyBoidsNumber == 0) return steering // nothing to do if there is no boids around
-        steering.div(nearbyBoidsNumber) // divide by number of boids or 1 if numberOfBoids = 0
-        steering.sub(this.position) // gets a unit vector pointing toward the center of all the boids
+        if (nearbyBoidsNumber == 0) return steering // nothing to do if there is no boidFlock around
+        steering.div(nearbyBoidsNumber) // divide by number of boidFlock or 1 if numberOfBoids = 0
+        steering.sub(this.position) // gets a unit vector pointing toward the center of all the boidFlock
         steering.setMag(this.maxSpeed) // to go in that direction at max speed
         steering.sub(this.velocity)// gets the steering needed to go in that direction
-        // I originally use steering.mult(this.cohesionFactor) but doing so made the boids group very fast, so i changed for limit so that boids kinda turned around each other
+        // I originally use steering.mult(this.cohesionFactor) but doing so made the boidFlock group very fast, so i changed for limit so that boidFlock kinda turned around each other
         steering.limit(this.maxForce) // optional factor for cohesion influence
 
         return steering
     }
 
-    separation(boids) {
-        let desiredSeparation = this.base*2
+    separation(boidFlock) {
+        let desiredSeparation = this.base * 2
         let steering = createVector(0, 0)
         let nearbyBoidsNumber = 0
-        for (let boid of boids) {
+        for (let boid of boidFlock) {
             if (this === boid) continue
 
             let distance = p5.Vector.dist(this.position, boid.position)
             if (distance < desiredSeparation) {
                 nearbyBoidsNumber++
                 let boidRepulsion = p5.Vector.sub(this.position, boid.position) // gets the direction of the vector
-                boidRepulsion.setMag(1/distance)
+                boidRepulsion.setMag(1 / distance)
                 steering.add(boidRepulsion)
             }
         }
-        if (nearbyBoidsNumber == 0) return steering // nothing to do if there is no boids around
+        if (nearbyBoidsNumber == 0) return steering // nothing to do if there is no boidFlock around
         // steering.div(nearbyBoidsNumber) // deleting them makes the separation more spontaneous
         steering.setMag(this.maxSpeed) // go in that direction at maxSpeed
         steering.sub(this.velocity) // gets the steering needed to go in that direction
@@ -167,16 +179,16 @@ class Boid {
         return steering
     }
 
-    // adds some noise to the movement of the boids by making them wander around, however this acts on boids individually
+    // adds some noise to the movement of the boidFlock by making them wander around, however this acts on boidFlock individually
     // I will maybe try to add some "overall" noise that makes a whole flock change its direction
-    // some way to do that might be to make invisible food spawn at some point that the boids in the same flock steer toward to
+    // some way to do that might be to make invisible food spawn at some point that the boidFlock in the same flock steer toward to
     wandering() {
         let angularAcceleration = random(-0.5, 0.5);
         this.wanderingAngle += angularAcceleration
         let direction = p5.Vector.setMag(this.velocity, 50)
         // do something
         let nextPosition = p5.Vector.add(this.position, direction);
-        let noise = createVector(10*cos(this.wanderingAngle), 10*sin(this.wanderingAngle))
+        let noise = createVector(10 * cos(this.wanderingAngle), 10 * sin(this.wanderingAngle))
         let recalculatedNextPosition = p5.Vector.add(nextPosition, noise)
 
         let desiredVelocity = p5.Vector.sub(recalculatedNextPosition, this.position).setMag(this.velocity.mag())
@@ -188,7 +200,7 @@ class Boid {
 
         // push()
         // noFill()
-        
+
         // circle(nextPosition.x, nextPosition.y, 50)
         // line(nextPosition.x, nextPosition.y, recalculatedNextPosition.x, recalculatedNextPosition.y)
         // line(this.position.x, this.position.y, this.position.x+desiredVelocity.x, this.position.y+desiredVelocity.y)
@@ -196,12 +208,12 @@ class Boid {
         // pop()   
     }
 
-    // make the boids avoid the player
+    // make the boidFlock avoid the player
     avoidPlayer() {
         let distance = p5.Vector.dist(this.position, player.position)
         let fleePlayer = createVector(0, 0)
         // boosts the boid's maxSpeed to flee from the player
-        if (distance < this.fieldOfViewRadius/2) {
+        if (distance < this.fieldOfViewRadius / 2) {
             // this.playerBonusSpeed += 2/(distance * 0.1) // more control
             this.playerBonusSpeed += 2 // divide fieldOfViewRadius by two in that case
         }
@@ -218,12 +230,17 @@ class Boid {
         // this.acceleration.mult(this.playerBonusSpeed)
     }
 
-    // use when a boid is killed by an enemy
-    die() {
-        boids.removeElement(this)
+    updateClosestEnemy(enemyFlock) {
+
     }
 
-    // keeps the boids inside the boundaries of the map
+    // use when a boid is killed by an enemy
+    die() {
+        console.log(this.index)
+        this.flock.removeElement(this)
+    }
+
+    // keeps the boid inside the boundaries of the map
     boundaries(offset) {
         let desired = createVector(0, 0)
         if (this.position.x < -CANVASWIDTH / 2 + offset) {

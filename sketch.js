@@ -46,13 +46,13 @@ function draw() {
     
     for (let boid of boids.elements) {
         if (boid != player) {
-            boid.update()
+            boid.update(boids, enemies)
             boid.display()
         }
     }
 
     for (let enemy of enemies.elements) {
-        enemy.update(boids.elements)
+        enemy.update(boids)
         enemy.display()
     }
 

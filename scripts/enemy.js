@@ -1,19 +1,26 @@
 let timer = -501;
-const CHASING = 0;
-const ATTACKING = 1;
+
 
 class Enemy {
     constructor(flock, initialPos, maxSpeed, size, color) {
+        this.CHASING = 0
+        this.ATTACKING = 1
+
+        // AN ENEMY MUST BE IN A FLOCK  
+        // flock.addElement sets the flock and index
+        this.flock = undefined
+        this.index = undefined 
+        flock.addElement(this)  
+
         this.position = createVector(initialPos.x, initialPos.y)
         this.velocity = createVector(0, 0)
         this.maxSpeed = maxSpeed
         this.size = size
         this.target = undefined // set by calling UpdateTarget
         this.color = color
-        this.state = CHASING // the initial state of the enemy should be CHASING
+        this.state = this.CHASING // the initial state of the enemy should be CHASING
 
-        this.attackTime = 500; // the enemy can't do anything for that long after attacking
-        flock.addElement(this)        
+        this.attackTime = 500; // the enemy can't do anything for that long after attacking   
     }
 
     display() {
@@ -26,13 +33,13 @@ class Enemy {
 
     // The enemy uses a simple state machine to switch between the chasing and attacking behaviour
     // After entering the attacking state the enemy can't move for a while to simulate an attack animation
-    update() {
-        if (this.state === CHASING) {
+    update(boidFlock) {
+        if (this.state === this.CHASING) {
             console.log()
-            this.updateTarget()
+            this.updateTarget(boidFlock)
             this.seekTarget()
             this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
-        } else if (this.state === ATTACKING) {
+        } else if (this.state === this.ATTACKING) {
             // do nothing, just wait for attackTime to finish executing
         }
 
@@ -44,13 +51,13 @@ class Enemy {
         this.velocity.setMag(this.maxSpeed)
     }
 
-    // Sets the target to the closest boid in the flock provided
-    updateTarget() {
+    // Sets the target to the closest boid in the   fprovided
+    updateTarget(boidFlock) {
         if (millis() >= 500 + timer) {
-            let closestBoid = boids.elements[0]
+            let closestBoid = boidFlock.elements[0]
             // get closestBoid
             let distance = p5.Vector.dist(this.position, closestBoid.position)
-            for (let boid of boids.elements) {
+            for (let boid of boidFlock.elements) {
                 let candidateDistance = p5.Vector.dist(this.position, boid.position)
                 if (candidateDistance < distance) {
                     closestBoid = boid
@@ -59,7 +66,7 @@ class Enemy {
             }
             this.target = closestBoid
             if (distance < this.size * 2) {
-                this.enterState(ATTACKING)
+                this.enterState(this.ATTACKING)
             }
             timer = millis()
         }
@@ -67,17 +74,17 @@ class Enemy {
 
     // Sets every variable to the right value, this should always be called upon entering a new state
     enterState(state) {
-        if (state === ATTACKING) {
-            this.state = ATTACKING
+        if (state === this.ATTACKING) {
+            this.state = this.ATTACKING
             this.target.die()
             // setTimeout usually execute the passed function in the global scope, so the this keyword becomes window
             // using .bind(this) makes it execute the function in the scope specified as the parameter (this in this case)
             // another method is to use an arrow function. () => {}
-            // setTimeout(this.enterState.bind(this), this.attackTime, CHASING) 
-            setTimeout(() => {this.enterState(CHASING)}, this.attackTime)
-        } else if (state === CHASING) {
+            // setTimeout(this.enterState.bind(this), this.attackTime, this.CHASING) 
+            setTimeout(() => {this.enterState(this.CHASING)}, this.attackTime)
+        } else if (state === this.CHASING) {
             timer = -501
-            this.state = CHASING
+            this.state = this.CHASING
         }
     }
 

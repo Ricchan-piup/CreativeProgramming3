@@ -5,10 +5,10 @@ class Flock {
     }
 
     // adds a boid to the flock and assigns an index to it
-    addElement(boid) {
-        this.elements.push(boid)
-        boid.flock = this
-        boid.index = this.elements.length - 1
+    addElement(element) {
+        this.elements.push(element)
+        element.flock = this
+        element.index = this.elements.length - 1
     }
 
     // removes a boid from the flock and update the indices of the next boids in the flock
