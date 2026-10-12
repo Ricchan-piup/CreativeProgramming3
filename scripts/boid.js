@@ -27,7 +27,7 @@ class Boid {
         this.boundariesBonusSpeed = 1; // this is used to bring back boids inside the boundaries when they go off bound
         this.wanderingAngle = 0 // used in wandering()
         this.fieldOfViewRadius = 100 // for now the boids can see all around them for simplicity
-        this.attackingRadius = 50; // the target is the closest enemy to the boid
+        this.attackingRadius = 70; // the target is the closest enemy to the boid
         this.attackingRange = 50;
         this.attackCooldown = 1000;
         this.attackTimer = 0;
@@ -277,13 +277,37 @@ class Boid {
             if (this.attackTimer < 0) {
                 this.enterState(this.ATTACKING)
             }
+        } 
+        this.rotateAround(this.target) // This is pretty fun to switch on but I don't need for now
+    }
+    
+    distanceFromTarget(target) {
+        let dir = p5.Vector.sub(this.target.position, this.position);
+        let distance = dir.mag();
+        dir.setMag(2*this.maxSpeed)
+        if (distance < this.attackingRange) {
+            gravitation = p5.Vector.rotate(dir, HALF_PI)
+            dir.mult(-2/distance)
         } else {
-            // get closer to target
-            let steering = p5.Vector.sub(this.target.position, this.position)
-            steering.setMag(this.maxSpeed)
-            steering.sub(this.velocity) // gets the steering needed to go in that direction
-            this.acceleration.add(steering)
+            // dir.mult(distance)
         }
+        // this.acceleration = (dir.add(gravitation));
+    }
+
+    // Not using right, it makes the boids rotate around their target and very hard to kill
+    // I could also draw a path around the enemy and make the boid follow it... It would probably be way easier
+    rotateAround() {
+        let dir = p5.Vector.sub(this.target.position, this.position);
+        let distance = dir.mag();
+        let gravitation = createVector(0,0)
+        dir.setMag(this.maxSpeed)
+        gravitation = p5.Vector.rotate(dir, HALF_PI)
+        if (distance < this.attackingRange) {
+            dir.mult(-this.attackingRange/distance) // 
+        } else {
+            dir.mult(distance/this.attackingRange)
+        }
+        this.acceleration.add((dir.add(gravitation)));
     }
 
     enterState(state) {

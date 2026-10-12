@@ -62,5 +62,6 @@ function draw() {
 }
 
 function mouseClicked() {
-    new Enemy(enemies, createVector(mouseX - width/2, mouseY - height/2), 15, 50, 30, color(255, 100, 100))
+    if (mouseX < width && mouseX > 0) // spawn an enemy if mouse is in the canvas
+        new Enemy(enemies, createVector(mouseX - width/2, mouseY - height/2), 15, 1000, 30, color(255, 100, 100))
 }
