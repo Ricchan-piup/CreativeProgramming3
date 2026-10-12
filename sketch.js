@@ -8,7 +8,7 @@ let alignSlider, cohesionSlider, separationSlider, noiseSlider, speedSlider, for
 
 let player
 let boids
-let enemies 
+let enemies
 let enemy
 
 
@@ -19,18 +19,18 @@ function setup() {
     separationSlider = createSlider(0, 30, 30, 0.1)
     noiseSlider = createSlider(0, 30, 15, 0.1)
     speedSlider = createSlider(0, 50, 10, 0.1)
-    forceSlider = createSlider(0, 1, 0.2 , 0.01)
+    forceSlider = createSlider(0, 1, 0.2, 0.01)
 
     boids = new Flock()
     player = new Player()
     enemies = new Flock()
 
     for (let i = 0; i < 25; i++) {
-       new Boid(boids, color(123, 255 ,255))
-       new Boid(boids, color(255, 123, 255))
+        new Boid(boids, color(123, 255, 255))
+        new Boid(boids, color(255, 123, 255))
     }
 
-    enemy = new Enemy(enemies, createVector(0, 0), 10, 15, color(255, 100, 100))
+    enemy = new Enemy(enemies, createVector(0, 0), 15, 30, color(255, 100, 100))
     console.log(enemies.elements[0].attackTime)
     // boids.push(new Boid(-50, 0, 20, 0))
     // boids.push(new Boid(50, 0, -20, 0))
@@ -41,13 +41,18 @@ function draw() {
     push()
     stroke(255, 0, 0, 50)
     fill(51)
-    rect(-CANVASWIDTH/2+CANVASOFFSET, -CANVASHEIGHT/2+CANVASOFFSET, CANVASWIDTH - 2*CANVASOFFSET, CANVASHEIGHT-2*CANVASOFFSET)
+    rect(-CANVASWIDTH / 2 + CANVASOFFSET, -CANVASHEIGHT / 2 + CANVASOFFSET, CANVASWIDTH - 2 * CANVASOFFSET, CANVASHEIGHT - 2 * CANVASOFFSET)
     pop()
 
     player.update()
     player.display()
 
-    
+    for (let enemy of enemies.elements) {
+        enemy.update(boids)
+        enemy.display()
+    }
+
+
     for (let boid of boids.elements) {
         if (boid != player) {
             boid.update(boids, enemies)
@@ -55,11 +60,6 @@ function draw() {
         }
     }
 
-    for (let enemy of enemies.elements) {
-        enemy.update(boids)
-        enemy.display()
-    }
-
-    }
+}
 
 

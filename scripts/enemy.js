@@ -4,6 +4,8 @@ class Enemy {
     constructor(flock, initialPos, maxSpeed, size, color) {
         this.CHASING = 0
         this.ATTACKING = 1
+        this.DEAD = 2
+
         this.state = this.CHASING // the initial state of the enemy should be CHASING
 
         // AN ENEMY MUST BE IN A FLOCK  
@@ -27,9 +29,8 @@ class Enemy {
 
     display() {
         push()
-        rectMode(RADIUS)
         fill(this.color)
-        rect(this.position.x, this.position.y, this.size, this.size)
+        circle(this.position.x, this.position.y, this.size)
         pop()
     }
 
@@ -67,7 +68,7 @@ class Enemy {
                 }
             }
             this.target = closestBoid
-            if (distance < this.size * 2) {
+            if (distance < this.size/2) {
                 this.enterState(this.ATTACKING)
             }
             timer = millis()
@@ -76,8 +77,8 @@ class Enemy {
 
     // Sets every variable to the right value, this should always be called upon entering a new state
     enterState(state) {
+        this.state = state
         if (state === this.ATTACKING) {
-            this.state = this.ATTACKING
             this.target.hp.takeDamage(1)
             // setTimeout usually execute the passed function in the global scope, so the this keyword becomes window
             // using .bind(this) makes it execute the function in the scope specified as the parameter (this in this case)
@@ -86,7 +87,13 @@ class Enemy {
             setTimeout(() => {this.enterState(this.CHASING)}, this.attackTime)
         } else if (state === this.CHASING) {
             timer = -501
-            this.state = this.CHASING
+        } else if (state === this.DEAD) {
+            this.color = color(50, 50, 50)
         }
+    }
+
+    die() {
+        this.enterState(this.DEAD)
+        this.flock.removeElement(this)
     }
 }

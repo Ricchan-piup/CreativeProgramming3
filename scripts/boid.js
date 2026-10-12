@@ -1,13 +1,14 @@
 class Boid {
     constructor(flock, colour = null, x = 0, y = 0, vX = 10, vY = 0, base = 10, height = 20) {
         this.WANDERING = 0
-        this.ATTACKING = 1
+        this.FIGHTING = 1
+        this.ATTACKING = 2
         this.state = this.WANDERING
-        
+
         // A BOID MUST BELONG TO A FLOCK
         // flock.addElements sets the flock and index
         this.flock = undefined
-        this.index = undefined 
+        this.index = undefined
         flock.addElement(this)
         this.target = undefined
 
@@ -23,7 +24,9 @@ class Boid {
         this.boundariesBonusSpeed = 1; // this is used to bring back boids inside the boundaries when they go off bound
         this.wanderingAngle = 0 // used in wandering()
         this.fieldOfViewRadius = 100 // for now the boids can see all around them for simplicity
-        this.attackingRadius = 20; // the target is the closest enemy to the boid
+        this.attackingRadius = 50; // the target is the closest enemy to the boid
+        this.attackingRange = 10;
+        this.attackTime = 1000;
         this.hp = new HealthBar(this, 1)
 
 
@@ -47,15 +50,16 @@ class Boid {
 
     update(boidFlock, enemyFlock) {
         // update values of factors based on sliders
+        this.alignmentFactor = alignSlider.value()
+        this.cohesionFactor = cohesionSlider.value()
+        this.separationFactor = separationSlider.value()
+        this.noiseFactor = noiseSlider.value()
+        this.maxSpeed = speedSlider.value()
+        this.maxForce = forceSlider.value()
+        // resets acceleration 
+        this.acceleration.mult(0)
+
         if (this.state === this.WANDERING) {
-            this.alignmentFactor = alignSlider.value()
-            this.cohesionFactor = cohesionSlider.value()
-            this.separationFactor = separationSlider.value()
-            this.noiseFactor = noiseSlider.value()
-            this.maxSpeed = speedSlider.value()
-            this.maxForce = forceSlider.value()
-            // resets acceleration 
-            this.acceleration.mult(0)
             // the three components of flock movement
             let align = this.alignment(boidFlock.elements)
             let cohesion = this.cohesion(boidFlock.elements)
@@ -71,25 +75,25 @@ class Boid {
             this.acceleration.add(cohesion)
             this.acceleration.add(separate)
             this.acceleration.add(noise)
-            // avoid the player
-            let avoidPlayer = this.avoidPlayer()
-            avoidPlayer.mult(this.fleePlayerFactor)
-            this.acceleration.add(avoidPlayer)
             // noise
             this.wandering()
-            this.boundaries(CANVASOFFSET + 20)
-            // update the velocity in terms of the acceleration
-            this.velocity.add(p5.Vector.mult(this.acceleration, 1 / deltaTime))
-            // clamps the velocity of the boid so that is always moves at maxSpeed
-            let magnitude = this.velocity.mag();
-            let justifiedMagnitude = constrain(magnitude, this.maxSpeed, this.maxSpeed + this.playerBonusSpeed + this.boundariesBonusSpeed)
-            this.velocity.setMag(justifiedMagnitude)
-            // update the position of the boid
-            this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
-            this.updateTarget(enemyFlock) // update the target after moving, if the target is close enough, switch to ATTACKING state
-        } else if (this.state === this.ATTACKING) {
-
+            this.updateClosestEnemy(enemyFlock) // update the target after moving, if the target is close enough, switch to FIGHTING state
+        } else if (this.state === this.FIGHTING) {
+            this.attackTarget()
         }
+        // avoid the player
+        let avoidPlayer = this.avoidPlayer()
+        avoidPlayer.mult(this.fleePlayerFactor)
+        this.acceleration.add(avoidPlayer)
+        this.boundaries(CANVASOFFSET + 20)
+        // update the velocity in terms of the acceleration
+        this.velocity.add(p5.Vector.mult(this.acceleration, 1 / deltaTime))
+        // clamps the velocity of the boid so that is always moves at maxSpeed
+        let magnitude = this.velocity.mag();
+        let justifiedMagnitude = constrain(magnitude, this.maxSpeed, this.maxSpeed + this.playerBonusSpeed + this.boundariesBonusSpeed)
+        this.velocity.setMag(justifiedMagnitude)
+        // update the position of the boid
+        this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
     }
 
     // display the boid in the direction of its velocity with its corresponding colour
@@ -215,26 +219,27 @@ class Boid {
         let distance = p5.Vector.dist(this.position, player.position)
         let fleePlayer = createVector(0, 0)
         // boosts the boid's maxSpeed to flee from the player
-        if (distance < this.fieldOfViewRadius / 2) {
-            // this.playerBonusSpeed += 2/(distance * 0.1) // more control
-            this.playerBonusSpeed += 2 // divide fieldOfViewRadius by two in that case
+        if (distance < this.fieldOfViewRadius) {
+            this.playerBonusSpeed += 1/distance 
+            // more control
+            // this.playerBonusSpeed += 2 // divide fieldOfViewRadius by two in that case
         }
         else {
-            this.playerBonusSpeed > 0 ? this.playerBonusSpeed -= 2 : this.playerBonusSpeed = 0
+            this.playerBonusSpeed > 0 ? this.playerBonusSpeed *= 0.9 : this.playerBonusSpeed = 0
             return fleePlayer
         }
         fleePlayer = p5.Vector.sub(this.position, player.position)
-        // fleePlayer.div(sq(distance))
         fleePlayer.setMag(this.maxSpeed + this.playerBonusSpeed)
         fleePlayer.sub(this.velocity)
-        fleePlayer.limit(this.maxForce * 5) // this is a pretty random value but it works well for now
+        fleePlayer.limit(this.maxForce) // this is a pretty random value but it works well for now
         return fleePlayer
         // this.acceleration.mult(this.playerBonusSpeed)
     }
 
     // Sets the target to the closest enemy in the flock of enemies provided
     // Also switched the state of the boid to attacking if the target is close enough
-    updateTarget(enemyFlock) {
+    updateClosestEnemy(enemyFlock) {
+        if (enemyFlock.elements.length === 0) return;
         let closestBoid = enemyFlock.elements[0]
         // get closestBoid
         let distance = p5.Vector.dist(this.position, closestBoid.position)
@@ -246,15 +251,41 @@ class Boid {
             }
         }
         this.target = closestBoid
-        if (distance < this.attackingRadius) {
+        if (distance < this.attackingRadius + this.target.size) {
+            this.enterState(this.FIGHTING)
+        }
+    }
+
+    attackTarget() {
+        console.log(this.target.hp)
+        if (this.target.state === this.target.DEAD) // check if the target is dead
+            this.enterState(this.WANDERING)
+        let dist = p5.Vector.dist(this.position, this.target.position)
+        if (dist > this.attackingRadius + this.target.size / 2)
+            this.enterState(this.WANDERING)
+        else if (dist < this.attackingRange + this.target.size / 2) {
+            // attackTarget
             this.enterState(this.ATTACKING)
+        } else {
+            // get closer to target
+            let steering = p5.Vector.sub(this.target.position, this.position)
+            steering.setMag(this.maxSpeed)
+            steering.sub(this.velocity) // gets the steering needed to go in that direction
+            this.acceleration.add(steering)
         }
     }
 
     enterState(state) {
-        if (state === this.ATTACKING) {
+        if (state === this.FIGHTING) {
+            this.state = this.FIGHTING
+        } else if (state === this.ATTACKING) {
             this.state = this.ATTACKING
-            // attack target
+            this.target.hp.takeDamage(1)
+            // setTimeout usually execute the passed function in the global scope, so the this keyword becomes window
+            // using .bind(this) makes it execute the function in the scope specified as the parameter (this in this case)
+            // another method is to use an arrow function. () => {}
+            // setTimeout(this.enterState.bind(this), this.attackTime, this.CHASING) 
+            setTimeout(() => { this.enterState(this.FIGHTING) }, this.attackTime)
         } else if (state === this.WANDERING) {
             this.state = this.WANDERING
         }
