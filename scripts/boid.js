@@ -301,9 +301,17 @@ class Boid {
         let distance = dir.mag();
         let gravitation = createVector(0,0)
         dir.setMag(this.maxSpeed)
-        gravitation = p5.Vector.rotate(dir, HALF_PI)
+        gravitation = p5.Vector.rotate(dir, HALF_PI) // IDEA: make the rotation direction random, i don't know how it would 
+        // the following is more satisfying
+        // the following is cleaner but less satisfying
+        // let centripetal;
+        // let centrifugeal;
+        // centripetal = p5.Vector.mult(dir, distance/this.attackingRange)
+        // centrifugeal = p5.Vector.mult(dir, -2*this.attackingRange/distance)
+        // this.acceleration.add((dir.add(centripetal)));
+        // this.acceleration.add((dir.add(centrifugeal)));
         if (distance < this.attackingRange) {
-            dir.mult(-this.attackingRange/distance) // 
+            dir.mult(-this.attackingRange/distance) // dividing and multiplying by this.attackingRange makes the movement smoother because the acceleration goes from > 1 to < 1 when distance reaches attackingRange
         } else {
             dir.mult(distance/this.attackingRange)
         }
