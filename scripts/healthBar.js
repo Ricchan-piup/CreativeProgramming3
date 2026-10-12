@@ -8,6 +8,8 @@ class HealthBar {
 
     takeDamage(damage) {
         this.currentHP -= damage
+        this.actor.damaged = true
+
         if (this.currentHP <= 0) {
             this.actor.die()
         }

@@ -11,8 +11,7 @@ let boids
 let enemies
 let enemy
 
-
-function setup() {
+async function setup() {
     createCanvas(CANVASWIDTH, CANVASHEIGHT, WEBGL);
     alignSlider = createSlider(0, 20, 20, 0.1)
     cohesionSlider = createSlider(0, 20, 30, 0.1)
@@ -29,9 +28,6 @@ function setup() {
         new Boid(boids, color(123, 255, 255))
         new Boid(boids, color(255, 123, 255))
     }
-
-    enemy = new Enemy(enemies, createVector(0, 0), 15, 30, color(255, 100, 100))
-    console.log(enemies.elements[0].attackTime)
     // boids.push(new Boid(-50, 0, 20, 0))
     // boids.push(new Boid(50, 0, -20, 0))
 }
@@ -56,10 +52,15 @@ function draw() {
     for (let boid of boids.elements) {
         if (boid != player) {
             boid.update(boids, enemies)
+            for (let projectile of boid.projectiles.elements) {
+                projectile.update()
+                projectile.display()
+            }
             boid.display()
         }
     }
-
 }
 
-
+function mouseClicked() {
+    new Enemy(enemies, createVector(mouseX - width/2, mouseY - height/2), 15, 50, 30, color(255, 100, 100))
+}

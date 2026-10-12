@@ -1,10 +1,9 @@
-let timer = -501;
-
 class Enemy {
-    constructor(flock, initialPos, maxSpeed, size, color) {
+    constructor(flock, initialPos, maxSpeed, maxHealth, size, color) {
         this.CHASING = 0
         this.ATTACKING = 1
         this.DEAD = 2
+        this.damaged = false
 
         this.state = this.CHASING // the initial state of the enemy should be CHASING
 
@@ -19,12 +18,13 @@ class Enemy {
         this.position = createVector(initialPos.x, initialPos.y)
         this.velocity = createVector(0, 0)
         this.maxSpeed = maxSpeed
-        this.hp = new HealthBar(this, 10)
+        this.hp = new HealthBar(this, maxHealth)
 
         this.size = size
         this.color = color
 
-        this.attackTime = 500; // the enemy can't do anything for that long after attacking   
+        this.attackTime = 500;
+        this.updateTargetTimer = -501 // the enemy can't do anything for that long after attacking   
     }
 
     display() {
@@ -38,7 +38,6 @@ class Enemy {
     // After entering the attacking state the enemy can't move for a while to simulate an attack animation
     update(boidFlock) {
         if (this.state === this.CHASING) {
-            console.log()
             this.updateTarget(boidFlock)
             this.seekTarget()
             this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
@@ -50,14 +49,17 @@ class Enemy {
 
     // Modifies the Velocity of the enemy to go in direction of its target at maxSpeed
     seekTarget() {
+        if (this.target === undefined) return
         this.velocity = p5.Vector.sub(this.target.position, this.position)
         this.velocity.setMag(this.maxSpeed)
     }
 
     // Sets the target to the closest boid in the flock of boids provided
     updateTarget(boidFlock) {
-        if (millis() >= 500 + timer) {
+        if (boidFlock.elements.length === 0) return
+        if (millis() >= 500 + this.updateTargetTimer) {
             let closestBoid = boidFlock.elements[0]
+
             // get closestBoid
             let distance = p5.Vector.dist(this.position, closestBoid.position)
             for (let boid of boidFlock.elements) {
@@ -71,7 +73,7 @@ class Enemy {
             if (distance < this.size/2) {
                 this.enterState(this.ATTACKING)
             }
-            timer = millis()
+            this.updateTargetTimer = millis()
         }
     }
 
@@ -86,7 +88,7 @@ class Enemy {
             // setTimeout(this.enterState.bind(this), this.attackTime, this.CHASING) 
             setTimeout(() => {this.enterState(this.CHASING)}, this.attackTime)
         } else if (state === this.CHASING) {
-            timer = -501
+            this.updateTargetTimer = -501
         } else if (state === this.DEAD) {
             this.color = color(50, 50, 50)
         }

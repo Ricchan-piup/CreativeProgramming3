@@ -12,9 +12,9 @@ class Flock {
     }
 
     // removes a boid from the flock and update the indices of the next boids in the flock
-    removeElement(boid) {
-        let index = boid.index
-        this.elements.splice(boid.index, 1)
+    removeElement(elemenet) {
+        let index = elemenet.index
+        this.elements.splice(elemenet.index, 1)
         for (let i = index; i<this.elements.length; i++)
             this.elements[i].index -= 1;
     }
