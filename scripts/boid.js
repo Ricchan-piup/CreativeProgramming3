@@ -1,9 +1,10 @@
 class Boid {
-    constructor(flock, colour = null, x = 0, y = 0, vX = 10, vY = 0, base = 10, height = 20) {
+    constructor(flock, area, colour = null, x = 0, y = 0, vX = 10, vY = 0, base = 10, height = 20) {
         this.WANDERING = 0
         this.FIGHTING = 1
         this.ATTACKING = 2
         this.state = this.WANDERING
+        this.area = area
 
         // A BOID MUST BELONG TO A FLOCK
         // flock.addElements sets the flock and index
@@ -92,7 +93,7 @@ class Boid {
         let avoidPlayer = this.avoidPlayer()
         avoidPlayer.mult(this.fleePlayerFactor)
         this.acceleration.add(avoidPlayer)
-        this.boundaries(CANVASOFFSET + 20)
+        this.area.containKinematicObject(this)
         // update the velocity in terms of the acceleration
         this.velocity.add(p5.Vector.mult(this.acceleration, 1 / deltaTime))
         // clamps the velocity of the boid so that is always moves at maxSpeed
@@ -343,29 +344,29 @@ class Boid {
     }
 
     // keeps the boid inside the boundaries of the map
-    boundaries(offset) {
-        let desired = createVector(0, 0)
-        if (this.position.x < -CANVASWIDTH / 2 + offset) {
-            desired = createVector(this.maxSpeed + this.boundariesBonusSpeed, this.velocity.y)
-        } else if (this.position.x > CANVASWIDTH / 2 - offset) {
-            desired = createVector(-(this.maxSpeed + this.boundariesBonusSpeed), this.velocity.y)
-        }
+    // boundaries(offset) {
+    //     let desired = createVector(0, 0)
+    //     if (this.position.x < -CANVASWIDTH / 2 + offset) {
+    //         desired = createVector(this.maxSpeed + this.boundariesBonusSpeed, this.velocity.y)
+    //     } else if (this.position.x > CANVASWIDTH / 2 - offset) {
+    //         desired = createVector(-(this.maxSpeed + this.boundariesBonusSpeed), this.velocity.y)
+    //     }
 
-        if (this.position.y < -CANVASHEIGHT / 2 + offset) {
-            desired = createVector(this.velocity.x, this.maxSpeed + this.boundariesBonusSpeed)
-        } else if (this.position.y > CANVASHEIGHT / 2 - offset) {
-            desired = createVector(this.velocity.x, -(this.maxSpeed + this.boundariesBonusSpeed))
-        }
+    //     if (this.position.y < -CANVASHEIGHT / 2 + offset) {
+    //         desired = createVector(this.velocity.x, this.maxSpeed + this.boundariesBonusSpeed)
+    //     } else if (this.position.y > CANVASHEIGHT / 2 - offset) {
+    //         desired = createVector(this.velocity.x, -(this.maxSpeed + this.boundariesBonusSpeed))
+    //     }
 
-        if (desired.mag() != 0) {
-            this.boundariesBonusSpeed += 2
-            desired.normalize()
-            desired.mult(this.maxSpeed + this.boundariesBonusSpeed)
-            let steer = p5.Vector.sub(desired, this.velocity)
-            this.acceleration.add(steer)
-        } else {
-            this.boundariesBonusSpeed > 1 ? this.boundariesBonusSpeed *= 0.8 : this.boundariesBonusSpeed = 1
-            this.enclosureBonusForce > 1 ? this.enclosureBonusForce *= 0.8 : this.enclosureBonusForce = 1
-        }
-    }
+    //     if (desired.mag() != 0) {
+    //         this.boundariesBonusSpeed += 2
+    //         desired.normalize()
+    //         desired.mult(this.maxSpeed + this.boundariesBonusSpeed)
+    //         let steer = p5.Vector.sub(desired, this.velocity)
+    //         this.acceleration.add(steer)
+    //     } else {
+    //         this.boundariesBonusSpeed > 1 ? this.boundariesBonusSpeed *= 0.8 : this.boundariesBonusSpeed = 1
+    //         this.enclosureBonusForce > 1 ? this.enclosureBonusForce *= 0.8 : this.enclosureBonusForce = 1
+    //     }
+    // }
 }

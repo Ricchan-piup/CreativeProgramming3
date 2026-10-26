@@ -1,0 +1,121 @@
+/**
+ * An area is basically a box container for the game objects.
+ * It allows game objects to move within it, but not outside of it.
+ * Each game object always has an area where it belongs, it shouldn't be able to go outside of that's bounds.
+ */
+
+class Area {
+
+    constructor(centerX, centerY, areaWidth, areaHeight, rotation) {
+        this.center = createVector(centerX, centerY); // center of the area (where the diagonals meet)
+        this.width = areaWidth;
+        this.height = areaHeight;
+        this.rotation = rotation; // the rotation in world coordinates of the box container
+        this.color = color(125, 125, 125);
+    }
+
+    draw() {
+        push()
+        translate(this.center.x, this.center.y)
+        rotate(-this.rotation)
+        fill(this.color)
+        rectMode(CENTER)
+        rect(0, 0, this.width, this.height)
+        pop()
+    }
+
+    /**
+     * Converts world coordinates to coordinates local to the box container. 
+     * (0,0) is the center of the box, 
+     * x is negative to the left, positive to the right,
+     * y is negative to the top, positive to the bottom.
+     * 
+     * @param {*} worldCoordinates the original coordinates in WEBGL world space
+     * @returns coordinates inside the box area
+     */
+    worldToLocal(worldCoordinates) {
+        let localCoordinates = createVector(worldCoordinates.x, worldCoordinates.y)
+
+        localCoordinates.x -= this.center.x;
+        localCoordinates.y -= this.center.y;
+
+        localCoordinates.rotate(this.rotation)
+        return localCoordinates
+    }
+
+    /**
+     * Convert coordinates local to the box container to world coordinates
+     * 
+     * @param {*} localCoordinates the coordinates inside the container
+     * @returns coordinates in world space
+     */
+    localToWorld(localCoordinates) {
+
+        let worldCoordinates = createVector(localCoordinates.x, localCoordinates.y)
+
+        worldCoordinates.rotate(-(this.rotation))
+        worldCoordinates.add(this.center)
+
+        return worldCoordinates
+    }
+
+    /**
+     * When the object reaches the bounds of the container, apply an appropriate force to keep it inside.
+     * 
+     * @param {*} object 
+     */
+    containKinematicObject(object) {
+        let localObjectPosition = this.worldToLocal(object.position) // local coordinates of the object
+        let desiredInLocal = createVector(0, 0)
+
+        // Check local coordinates against bounds of the box, and calculate the direction of the force (!!in local coordinates!!) that needs to be applied to keep the object bounded.
+        if (localObjectPosition.x < -this.width/2) {
+            desiredInLocal = createVector(object.maxSpeed + object.boundariesBonusSpeed, object.velocity.y)
+        } else if (localObjectPosition.x > this.width/2) {
+            desiredInLocal = createVector(-(object.maxSpeed + object.boundariesBonusSpeed), object.velocity.y)
+        }
+        if (localObjectPosition.y < -this.height/2) {
+            desiredInLocal = createVector(object.velocity.x, object.maxSpeed + object.boundariesBonusSpeed)
+        } else if (localObjectPosition.y > this.height/2) {
+            desiredInLocal = createVector(object.velocity.x, -(object.maxSpeed + object.boundariesBonusSpeed))
+        }
+
+        // convert the force from local to world coordinates.
+        let desiredInWorld = this.localToWorld(desiredInLocal);
+
+        // calculates an appropriate magnitude for the force and applies it.
+        if (desiredInWorld.mag() != 0) {
+            object.boundariesBonusSpeed += 2 // boost the velocity of the object so that it gets back inside the box faster.
+            desiredInWorld.normalize()
+            desiredInWorld.mult(object.maxSpeed + object.boundariesBonusSpeed)
+            let steer = p5.Vector.sub(desiredInWorld, object.velocity)
+            object.acceleration.add(steer) 
+        } else { 
+            // gradually decrease the temporary boost that was accorded to the object.
+            object.boundariesBonusSpeed > 1 ? object.boundariesBonusSpeed *= 0.8 : object.boundariesBonusSpeed = 1
+            object.enclosureBonusForce > 1 ? object.enclosureBonusForce *= 0.8 : object.enclosureBonusForce = 1
+        }
+    }
+
+    /**
+     * When the player reaches the bounds of the container, recalculates its position to keep it inside
+     * 
+     * @param {*} player 
+     */
+    containPlayer(player) {
+        let localPlayerPosition = this.worldToLocal(player.position);
+
+        if (localPlayerPosition.x < -this.width / 2) {
+            localPlayerPosition.x = -this.width / 2
+        } else if (localPlayerPosition.x > this.width / 2) {
+            localPlayerPosition.x = this.width / 2
+        }
+
+        if (localPlayerPosition.y < -this.height / 2) {
+            localPlayerPosition.y = -this.height / 2
+        } else if (localPlayerPosition.y > this.height / 2)
+            localPlayerPosition.y = this.height / 2
+
+        player.position = this.localToWorld(localPlayerPosition, area)
+    }
+}

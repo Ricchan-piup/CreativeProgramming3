@@ -13,7 +13,6 @@ class Player {
     update() {
         this.keyBoardInput()
         this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
-        this.boundaries(CANVASOFFSET)
     }
 
     display() {
@@ -21,28 +20,28 @@ class Player {
     }
 
     keyBoardInput() {
-        //#region KeyboardInput
-        // this.velocity.mult(0)
+        // #region KeyboardInput
+        this.velocity.mult(0)
 
-        // if (keyIsDown(UP_ARROW)) {
-        //     this.velocity.y -= this.maxSpeed
-        // }
-        // if (keyIsDown(DOWN_ARROW)) {
-        //     this.velocity.y += this.maxSpeed
-        // }
+        if (keyIsDown(UP_ARROW)) {
+            this.velocity.y -= this.maxSpeed
+        }
+        if (keyIsDown(DOWN_ARROW)) {
+            this.velocity.y += this.maxSpeed
+        }
 
-            // if (keyIsDown(LEFT_ARROW)) {
-            //     this.velocity.x -= this.maxSpeed
-            // }
-            // if (keyIsDown(RIGHT_ARROW)) {
-            //     this.velocity.x += this.maxSpeed
-            // }
+            if (keyIsDown(LEFT_ARROW)) {
+                this.velocity.x -= this.maxSpeed
+            }
+            if (keyIsDown(RIGHT_ARROW)) {
+                this.velocity.x += this.maxSpeed
+            }
 
-        // if (this.velocity.x > 0 && this.velocity.y > 0) {
-        //     this.velocity.setMag(sqrt(2) * this.maxSpeed)
-        // }
-        //#endregion KeyboardInput
-        this.position = createVector(mouseX - width/2, mouseY - height/2)
+        if (this.velocity.x > 0 && this.velocity.y > 0) {
+            this.velocity.setMag(sqrt(2) * this.maxSpeed)
+        }
+        // #endregion KeyboardInput
+        // this.position = createVector(mouseX - width/2, mouseY - height/2)
     }
 
     boundaries(offset) {
