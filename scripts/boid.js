@@ -1,10 +1,11 @@
 class Boid {
-    constructor(flock, area, colour = null, x = 0, y = 0, vX = 10, vY = 0, base = 10, height = 20) {
+    constructor(flock, initialArea, colour = null, x = 0, y = 0, vX = 10, vY = 0, base = 10, height = 20) {
         this.WANDERING = 0
         this.FIGHTING = 1
         this.ATTACKING = 2
         this.state = this.WANDERING
-        this.area = area
+        this.area = []
+        this.area.push(initialArea)
 
         // A BOID MUST BELONG TO A FLOCK
         // flock.addElements sets the flock and index
@@ -14,7 +15,7 @@ class Boid {
 
         this.target = undefined
         this.projectiles = new Flock()
-        
+
 
         this.position = createVector(random(-CANVASWIDTH / 2 + CANVASOFFSET, CANVASWIDTH / 2 - CANVASOFFSET), random(-CANVASHEIGHT / 2 + CANVASOFFSET, CANVASHEIGHT / 2 - CANVASOFFSET))
         // this.position = createVector(x, y)
@@ -84,16 +85,16 @@ class Boid {
         // noise
         this.wandering()
         this.updateClosestEnemy(enemyFlock) // update the target after moving, if the target is close enough, switch to FIGHTING state
-        
+
         if (this.state === this.FIGHTING) {
             this.attackTarget()
         }
-        
         // avoid the player
         let avoidPlayer = this.avoidPlayer()
         avoidPlayer.mult(this.fleePlayerFactor)
         this.acceleration.add(avoidPlayer)
-        this.area.containKinematicObject(this)
+        // contain the boid inside the current are it is located, only if there is only one area
+        this.areaUpdate()
         // update the velocity in terms of the acceleration
         this.velocity.add(p5.Vector.mult(this.acceleration, 1 / deltaTime))
         // clamps the velocity of the boid so that is always moves at maxSpeed
@@ -228,10 +229,10 @@ class Boid {
         let fleePlayer = createVector(0, 0)
         // boosts the boid's maxSpeed to flee from the player
         if (distance < this.fieldOfViewRadius) {
-            this.playerBonusSpeed += 10/distance
+            this.playerBonusSpeed += 10 / distance
             if (this.playerBonusSpeed > 30) {
                 this.playerBonusSpeed = 30
-            } 
+            }
             // more control
             // this.playerBonusSpeed += 2 // divide fieldOfViewRadius by two in that case
         }
@@ -242,7 +243,7 @@ class Boid {
         fleePlayer = p5.Vector.sub(this.position, player.position)
         fleePlayer.setMag(this.maxSpeed + this.playerBonusSpeed)
         fleePlayer.sub(this.velocity)
-        fleePlayer.limit(this.maxForce*2) // this is a pretty random value but it works well for now
+        fleePlayer.limit(this.maxForce * 2) // this is a pretty random value but it works well for now
         return fleePlayer
         // this.acceleration.mult(this.playerBonusSpeed)
     }
@@ -278,17 +279,17 @@ class Boid {
             if (this.attackTimer < 0) {
                 this.enterState(this.ATTACKING)
             }
-        } 
+        }
         this.rotateAround(this.target) // This is pretty fun to switch on but I don't need for now
     }
-    
+
     distanceFromTarget(target) {
         let dir = p5.Vector.sub(this.target.position, this.position);
         let distance = dir.mag();
-        dir.setMag(2*this.maxSpeed)
+        dir.setMag(2 * this.maxSpeed)
         if (distance < this.attackingRange) {
             gravitation = p5.Vector.rotate(dir, HALF_PI)
-            dir.mult(-2/distance)
+            dir.mult(-2 / distance)
         } else {
             // dir.mult(distance)
         }
@@ -300,7 +301,7 @@ class Boid {
     rotateAround() {
         let dir = p5.Vector.sub(this.target.position, this.position);
         let distance = dir.mag();
-        let gravitation = createVector(0,0)
+        let gravitation = createVector(0, 0)
         dir.setMag(this.maxSpeed)
         gravitation = p5.Vector.rotate(dir, HALF_PI) // IDEA: make the rotation direction random, i don't know how it would 
         // the following is more satisfying
@@ -312,9 +313,9 @@ class Boid {
         // this.acceleration.add((dir.add(centripetal)));
         // this.acceleration.add((dir.add(centrifugeal)));
         if (distance < this.attackingRange) {
-            dir.mult(-this.attackingRange/distance) // dividing and multiplying by this.attackingRange makes the movement smoother because the acceleration goes from > 1 to < 1 when distance reaches attackingRange
+            dir.mult(-this.attackingRange / distance) // dividing and multiplying by this.attackingRange makes the movement smoother because the acceleration goes from > 1 to < 1 when distance reaches attackingRange
         } else {
-            dir.mult(distance/this.attackingRange)
+            dir.mult(distance / this.attackingRange)
         }
         this.acceleration.add((dir.add(gravitation)));
     }
@@ -343,30 +344,26 @@ class Boid {
         this.flock.removeElement(this)
     }
 
-    // keeps the boid inside the boundaries of the map
-    // boundaries(offset) {
-    //     let desired = createVector(0, 0)
-    //     if (this.position.x < -CANVASWIDTH / 2 + offset) {
-    //         desired = createVector(this.maxSpeed + this.boundariesBonusSpeed, this.velocity.y)
-    //     } else if (this.position.x > CANVASWIDTH / 2 - offset) {
-    //         desired = createVector(-(this.maxSpeed + this.boundariesBonusSpeed), this.velocity.y)
-    //     }
+    /**
+     * Keeps the boid bounded within the area it currently belongs to.
+     * When multiple areas overlap, they get desactivated so that the boid can go from one to another.
+     */
+    areaUpdate() {
+        if (this.area.length > 1) {
+            for (let i = 0; i < this.area.length; i++) {
+                if (!(this.area[i].testIsInside(this)))
+                    this.area.splice(i--, 1)
+                    if (this.area.length < 2) break;
+            }
 
-    //     if (this.position.y < -CANVASHEIGHT / 2 + offset) {
-    //         desired = createVector(this.velocity.x, this.maxSpeed + this.boundariesBonusSpeed)
-    //     } else if (this.position.y > CANVASHEIGHT / 2 - offset) {
-    //         desired = createVector(this.velocity.x, -(this.maxSpeed + this.boundariesBonusSpeed))
-    //     }
+        } else {
+            for (let adj of this.area[0].adjacents) {
+                if (adj.testIsInside(this))
+                    this.area.push(adj)
+            }
+            message = this.area[0].rotation
+        }
+        this.area[0].containKinematicObject(this)
 
-    //     if (desired.mag() != 0) {
-    //         this.boundariesBonusSpeed += 2
-    //         desired.normalize()
-    //         desired.mult(this.maxSpeed + this.boundariesBonusSpeed)
-    //         let steer = p5.Vector.sub(desired, this.velocity)
-    //         this.acceleration.add(steer)
-    //     } else {
-    //         this.boundariesBonusSpeed > 1 ? this.boundariesBonusSpeed *= 0.8 : this.boundariesBonusSpeed = 1
-    //         this.enclosureBonusForce > 1 ? this.enclosureBonusForce *= 0.8 : this.enclosureBonusForce = 1
-    //     }
-    // }
+    }
 }

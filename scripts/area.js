@@ -12,6 +12,8 @@ class Area {
         this.height = areaHeight;
         this.rotation = rotation; // the rotation in world coordinates of the box container
         this.color = color(125, 125, 125);
+
+        this.adjacents = [];
     }
 
     draw() {
@@ -68,7 +70,10 @@ class Area {
         let localObjectPosition = this.worldToLocal(object.position) // local coordinates of the object
         let desiredInLocal = createVector(0, 0)
 
-        // Check local coordinates against bounds of the box, and calculate the direction of the force (!!in local coordinates!!) that needs to be applied to keep the object bounded.
+        // Check local coordinates against bounds of the box, and calculate the direction of the force (!!in local coordinates!!) that needs to be applied
+        //  to keep the object bounded.
+        message = (localObjectPosition.y < -this.height/2)
+
         if (localObjectPosition.x < -this.width/2) {
             desiredInLocal = createVector(object.maxSpeed + object.boundariesBonusSpeed, object.velocity.y)
         } else if (localObjectPosition.x > this.width/2) {
@@ -80,11 +85,17 @@ class Area {
             desiredInLocal = createVector(object.velocity.x, -(object.maxSpeed + object.boundariesBonusSpeed))
         }
 
-        // convert the force from local to world coordinates.
-        let desiredInWorld = this.localToWorld(desiredInLocal);
+
+        // let x = nfc(desiredInWorld.x, 2)
+        // let y = nfc(desiredInWorld.y, 2)
+
+        // message = x + ", " + y
+
 
         // calculates an appropriate magnitude for the force and applies it.
-        if (desiredInWorld.mag() != 0) {
+        if (desiredInLocal.mag() != 0) {
+            // convert the force from local to world coordinates.
+            let desiredInWorld = desiredInLocal.rotate(-this.rotation);
             object.boundariesBonusSpeed += 2 // boost the velocity of the object so that it gets back inside the box faster.
             desiredInWorld.normalize()
             desiredInWorld.mult(object.maxSpeed + object.boundariesBonusSpeed)
@@ -116,6 +127,20 @@ class Area {
         } else if (localPlayerPosition.y > this.height / 2)
             localPlayerPosition.y = this.height / 2
 
-        player.position = this.localToWorld(localPlayerPosition, area)
+        player.position = this.localToWorld(localPlayerPosition)
+    }
+
+    /**
+     * Functions used to detect whether an object is within the bound of an area or not
+     * 
+     * @param {*} object 
+     * @returns whether the object is within the bounds of the area
+     */
+    testIsInside(object) {
+        let localPosition = this.worldToLocal(object.position);
+        let absX = abs(localPosition.x);
+        let absY = abs(localPosition.y);
+
+        return (absX < this.width/2 && absY < this.height/2);
     }
 }
