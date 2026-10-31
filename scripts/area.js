@@ -4,14 +4,15 @@
  * Each game object always has an area where it belongs, it shouldn't be able to go outside of that's bounds.
  */
 
+
 class Area {
 
-    constructor(centerX, centerY, areaWidth, areaHeight, rotation) {
+    constructor(centerX, centerY, areaWidth, areaHeight, rotation, areaColor = color(125, 125, 125)) {
         this.center = createVector(centerX, centerY); // center of the area (where the diagonals meet)
         this.width = areaWidth;
         this.height = areaHeight;
         this.rotation = rotation; // the rotation in world coordinates of the box container
-        this.color = color(125, 125, 125);
+        this.color = areaColor;
 
         this.adjacents = [];
     }
@@ -72,8 +73,6 @@ class Area {
 
         // Check local coordinates against bounds of the box, and calculate the direction of the force (!!in local coordinates!!) that needs to be applied
         //  to keep the object bounded.
-        message = (localObjectPosition.y < -this.height/2)
-
         if (localObjectPosition.x < -this.width/2) {
             desiredInLocal = createVector(object.maxSpeed + object.boundariesBonusSpeed, object.velocity.y)
         } else if (localObjectPosition.x > this.width/2) {
@@ -84,13 +83,6 @@ class Area {
         } else if (localObjectPosition.y > this.height/2) {
             desiredInLocal = createVector(object.velocity.x, -(object.maxSpeed + object.boundariesBonusSpeed))
         }
-
-
-        // let x = nfc(desiredInWorld.x, 2)
-        // let y = nfc(desiredInWorld.y, 2)
-
-        // message = x + ", " + y
-
 
         // calculates an appropriate magnitude for the force and applies it.
         if (desiredInLocal.mag() != 0) {
@@ -142,5 +134,39 @@ class Area {
         let absY = abs(localPosition.y);
 
         return (absX < this.width/2 && absY < this.height/2);
+    }
+
+    /**
+     * create a branch at the tip of the current area at angle with the current branch equal to angle (in trigonometric direction)
+     * 
+     * @param {*} angle angle in radiant between this Area and the new branch Area (trigonometric direction)
+     * @param {*} length length of the new branch (minus the part that is overlapping) TODO: compute the length that is "hidden" (proportional to cos(angle) or sin(angle) i think)
+     * @returns the new Branch
+     */
+    createBranch(angle, length = CANVASHEIGHT, color) {
+         
+        // the following block aligns the center of the created branch on one of the corner of the current area, the chosen corner depends on the angle 
+        let center = createVector(this.center.x, this.center.y) 
+        let widthTranslationVector = createVector(angle > 0 ? this.width/2: -this.width/2, 0)
+        let heightTranslationVector = createVector(0, -length/2)
+        // align the vectors with this Area
+        widthTranslationVector.rotate(-this.rotation) 
+        heightTranslationVector.rotate(-this.rotation)
+        center.add(heightTranslationVector) 
+        center.add(widthTranslationVector)
+
+        // the following block first translates the center so that the areas are connected at the tip
+        // then it translates the area in its width direction so that the areas share a vertex, this ensures a clean connection
+        widthTranslationVector.rotate(-angle) // add the rotation necessary to form the angle betweent the two areas
+        heightTranslationVector.rotate(-angle)
+        center.sub(widthTranslationVector) 
+        center.add(heightTranslationVector) 
+
+        // create the new area and make this area and the new branch "adjacents"
+        let newArea = new Area(center.x, center.y, this.width, length, this.rotation+angle, color) 
+        this.adjacents.push(newArea)
+        newArea.adjacents.push(this)
+
+        return newArea
     }
 }

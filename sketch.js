@@ -4,6 +4,7 @@ const CANVASOFFSET = 100;
 let alignSlider, cohesionSlider, separationSlider, noiseSlider, speedSlider, forceSlider;
 
 let area
+let branch1
 let player
 let boids
 let enemies
@@ -16,11 +17,11 @@ async function setup() {
     customFont = await loadFont('/assets/Roboto/static/Roboto-Regular.ttf');
 
     createCanvas(CANVASWIDTH, CANVASHEIGHT, WEBGL);
-    area = new Area(0,0,CANVASWIDTH/2-CANVASOFFSET*2,CANVASHEIGHT-CANVASOFFSET*2, PI/2) // initial container where all game object live
-    adjArea = new Area(area.width/2 + 100, -area.height/2, CANVASWIDTH/2-CANVASOFFSET*2,CANVASHEIGHT-CANVASOFFSET*2, 0)
-
-    area.adjacents.push(adjArea);
-    adjArea.adjacents.push(area);
+    area = new Area(0,0,CANVASWIDTH/2-CANVASOFFSET*2,CANVASHEIGHT-CANVASOFFSET*2, PI/6) // initial container where all game object live
+    branch1 = area.createBranch(-PI/4, area.height)
+    branch2 = area.createBranch(PI/4, area.height )
+    branch1.adjacents.push(branch2)
+    branch2.adjacents.push(branch1)
 
     alignSlider = createSlider(0, 20, 20, 0.1)
     cohesionSlider = createSlider(0, 20, 30, 0.1)
@@ -52,7 +53,9 @@ function draw() {
     push()
     noStroke()
     area.draw()
-    adjArea.draw()
+    branch2.draw()
+    branch1.draw()
+
     pop()
     player.display()
 
@@ -60,7 +63,6 @@ function draw() {
         enemy.update(boids)
         enemy.display()
     }
-
 
     for (let boid of boids.elements) {
         boid.update(boids, enemies)
@@ -71,14 +73,7 @@ function draw() {
         boid.display()
     }
     pop()
-    let localPlayerCoordinates = player.area[0].worldToLocal(player.position)
-
-    let x = nfc(localPlayerCoordinates.x, 2)
-    let y = nfc(localPlayerCoordinates.y, 2)
-    
-    // console.log(localPlayerCoordinates.x, localPlayerCoordinates.y)
-
-
+    // message = player.position.y
     displayMessage(message, -width/2 + 100, - height/2 + 100)
 }
 
@@ -94,5 +89,4 @@ function displayMessage(message, x, y) {
     textFont(customFont);
     text(message, x, y);
     pop()
-
 }
