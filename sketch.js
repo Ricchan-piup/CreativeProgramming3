@@ -22,6 +22,7 @@ async function setup() {
     branch2 = area.createBranch(PI/4, area.height )
     branch1.adjacents.push(branch2)
     branch2.adjacents.push(branch1)
+    area.spawnPickUp(0, -200)
 
     alignSlider = createSlider(0, 20, 20, 0.1)
     cohesionSlider = createSlider(0, 20, 30, 0.1)
@@ -77,10 +78,10 @@ function draw() {
     displayMessage(message, -width/2 + 100, - height/2 + 100)
 }
 
-function mouseClicked() {
-    if (mouseX < width && mouseX > 0) // spawn an enemy if mouse is in the canvas
-        new Enemy(enemies, createVector(mouseX - width/2, mouseY - height/2), 15, 1000, 30, color(255, 100, 100))
-}
+// function mouseClicked() {
+//     if (mouseX < width && mouseX > 0) // spawn an enemy if mouse is in the canvas
+//         new Enemy(enemies, createVector(mouseX - width/2, mouseY - height/2), 15, 1000, 30, color(255, 100, 100))
+// }
 
 function displayMessage(message, x, y) {
     push()

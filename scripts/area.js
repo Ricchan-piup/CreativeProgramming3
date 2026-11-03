@@ -15,6 +15,7 @@ class Area {
         this.color = areaColor;
 
         this.adjacents = [];
+        this.items = [];
     }
 
     draw() {
@@ -25,6 +26,9 @@ class Area {
         rectMode(CENTER)
         rect(0, 0, this.width, this.height)
         pop()
+        for (let item of this.items) {
+            item.display()
+        }
     }
 
     /**
@@ -168,5 +172,17 @@ class Area {
         newArea.adjacents.push(this)
 
         return newArea
+    }
+
+    spawnPickUp(localPositionX, localPositionY) {
+        if (abs(localPositionX) > this.width/2 || abs(localPositionY) > this.height > 2)
+            console.log("object out of bound")
+        let worldPosition = this.localToWorld(createVector(localPositionX, localPositionY));
+        this.items.push(new PickUp(this, worldPosition, 20, color(255, 255, 0)))
+    }
+
+    removePickUp(pickUp) {
+        let index = this.items.indexOf(pickUp)
+        this.items.splice(index, 1)
     }
 }
