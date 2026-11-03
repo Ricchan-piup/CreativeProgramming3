@@ -52,18 +52,8 @@ class Boid {
 
     }
 
-    sliders() {
-        // update values of factors based on sliders
-        this.alignmentFactor = alignSlider.value()
-        this.cohesionFactor = cohesionSlider.value()
-        this.separationFactor = separationSlider.value()
-        this.noiseFactor = noiseSlider.value()
-        this.maxSpeed = speedSlider.value()
-        this.maxForce = forceSlider.value()
-    }
-
     update(boidFlock, enemyFlock) {
-        this.sliders()
+        this.updateSliderValues()
         // resets acceleration 
         this.acceleration.mult(0)
         // update timer 
@@ -108,7 +98,19 @@ class Boid {
         this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
     }
 
-    // display the boid in the direction of its velocity with its corresponding colour
+        updateSliderValues() {
+        // update values of factors based on sliders
+        this.alignmentFactor = alignSlider.value()
+        this.cohesionFactor = cohesionSlider.value()
+        this.separationFactor = separationSlider.value()
+        this.noiseFactor = noiseSlider.value()
+        this.maxSpeed = speedSlider.value()
+        this.maxForce = forceSlider.value()
+    }
+
+    /**
+     * display the boid
+     */
     display() {
         if (this.item)
             this.item.display()
@@ -123,7 +125,12 @@ class Boid {
         pop()
     }
 
-    // align its velocity to the direction other boids are flying to 
+    /**
+     * Compute and return the alignment vector with the flock (how much the boid match each other's velocity)
+     *
+     * @param {*} boidFlock the flock on which the alignment factor is to be computed 
+     * @returns the vector that needs to be added to the velocity to make the boid match the average velocity
+     */
     alignment(boidFlock) {
         let steering = createVector(0, 0)
         let nearbyBoidsNumber = 0
@@ -150,6 +157,12 @@ class Boid {
         // this.acceleration.add(averageDirection) // I added this at first and it kinda worked, but after looking up more info, i found out the exact formula for steering force
     }
 
+    /**
+     * Compute and return the cohesion vector with the flock (how much the boids pack together)
+     *
+     * @param {*} boidFlock the flock on which the cohesion factor is to be computed 
+     * @returns the vector that needs to be added to the velocity to make the boid pack with the rest of the flock
+     */
     cohesion(boidFlock) {
         let steering = createVector(0, 0)
         let nearbyBoidsNumber = 0
@@ -175,7 +188,12 @@ class Boid {
 
         return steering
     }
-
+    /**
+     * Compute and return the separation vector with the flock (how much the boids avoid each other)
+     *
+     * @param {*} boidFlock the flock on which the separation factor is to be computed 
+     * @returns the vector that needs to be added to the velocity to make the boid separate from the other boids of the flock
+     */
     separation(boidFlock) {
         let desiredSeparation = this.base * 2
         let steering = createVector(0, 0)
@@ -192,16 +210,18 @@ class Boid {
             }
         }
         if (nearbyBoidsNumber == 0) return steering // nothing to do if there is no boidFlock around
-        // steering.div(nearbyBoidsNumber) // deleting them makes the separation more spontaneous
+        // steering.div(nearbyBoidsNumber) // deleting this makes the separation faster
         steering.setMag(this.maxSpeed) // go in that direction at maxSpeed
         steering.sub(this.velocity) // gets the steering needed to go in that direction
         steering.limit(this.maxForce)
         return steering
     }
 
-    // adds some noise to the movement of the boidFlock by making them wander around, however this acts on boidFlock individually
-    // I will maybe try to add some "overall" noise that makes a whole flock change its direction
-    // some way to do that might be to make invisible food spawn at some point that the boidFlock in the same flock steer toward to
+    /**
+     * Compute and return a noise vector to be added to acceleration
+     * 
+     * @returns a vector that adds smooth noise to the boid movement
+     */
     wandering() {
         let angularAcceleration = random(-0.5, 0.5);
         this.wanderingAngle += angularAcceleration
@@ -214,21 +234,22 @@ class Boid {
         let desiredVelocity = p5.Vector.sub(recalculatedNextPosition, this.position).setMag(this.velocity.mag())
         let steering = p5.Vector.sub(desiredVelocity, this.velocity)
         steering.limit(this.maxForce)
-
-        return steering
         // use the following to debug
-
         // push()
         // noFill()
-
         // circle(nextPosition.x, nextPosition.y, 50)
         // line(nextPosition.x, nextPosition.y, recalculatedNextPosition.x, recalculatedNextPosition.y)
         // line(this.position.x, this.position.y, this.position.x+desiredVelocity.x, this.position.y+desiredVelocity.y)
         // // circle(nextPosition.x , nextPosition.y, 10)
         // pop()   
+        return steering
+
     }
 
-    // make the boidFlock avoid the player
+    /**
+     * 
+     * @returns the vector that needs to be added to velocity to avoid the player at maxSpeed
+     */
     avoidPlayer() {
         let distance = p5.Vector.dist(this.position, player.position)
         let fleePlayer = createVector(0, 0)

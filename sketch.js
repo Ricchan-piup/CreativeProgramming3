@@ -17,6 +17,8 @@ let customFont
 let debug = ""
 
 async function setup() {
+    
+    // initialize the canvas and load the font
     customFont = await loadFont('/assets/Roboto/static/Roboto-Regular.ttf');
     CANVASWIDTH = windowWidth
     CANVASHEIGHT = windowHeight
@@ -26,19 +28,14 @@ async function setup() {
 
     home = new Area(0, 0, 800, 800, 0);
     area = new Area(0, -650, 400, 800, 0) // initial container where all game object live
-    
     home.adjacents.push(area)
     area.adjacents.push(home)
-
     branch1 = area.createBranch(-PI/4, area.height)
     branch2 = area.createBranch(PI/4, area.height )
     branch1.adjacents.push(branch2)
     branch2.adjacents.push(branch1)
     area.spawnPickUp(0, -200)
 
-
-
-    // cam.setPosition(0, 0, 0)
     boids = new Flock()
     player = new Player(area)
     enemies = new Flock()
@@ -47,9 +44,49 @@ async function setup() {
         new Boid(boids, area, color(123, 255, 255))
         // new Boid(boids, area, color(255, 123, 255))
     }
-
-    // TODO: add a font to assets to be able to print things on the canvas
 }
+
+function draw() {
+    
+    push()
+    translate(-player.position.x, -player.position.y) // shifts the "camera" so the player always stays at the center of the screen
+    background(51)
+
+    // environment
+    push()
+    noStroke()
+    home.draw()
+    area.draw()
+    branch2.draw()
+    branch1.draw()
+    pop()
+
+    // player
+    player.update()
+    player.display()
+
+    // enemies
+    for (let enemy of enemies.elements) {
+        enemy.update(boids)
+        enemy.display()
+    }
+
+    // flock
+    for (let boid of boids.elements) {
+        boid.update(boids, enemies)
+        for (let projectile of boid.projectiles.elements) {
+            projectile.update()
+            projectile.display()
+        }
+        boid.display()
+    }
+    pop()
+
+    // DEBUGGING
+    displayMessage(debug, width/2 - 500, - height/2 + 200, 50, color(255, 80, 80))
+    displaySliderTitles()
+}
+
 
 function createSliders() {
     alignSlider = createSlider(0, 20, 20, 0.1)
@@ -72,41 +109,6 @@ function createSliders() {
         slider.position(50, increment)
         increment += 30
     }
-}
-
-
-
-function draw() {
-    // area.rotation =    
-    player.update()
-
-    push()
-    translate(-player.position.x, -player.position.y) // shifts the "camera" so the player always stays at the center of the screen
-    background(51)
-    push()
-    noStroke()
-    home.draw()
-    area.draw()
-    branch2.draw()
-    branch1.draw()
-    pop()
-    player.display()
-    for (let enemy of enemies.elements) {
-        enemy.update(boids)
-        enemy.display()
-    }
-
-    for (let boid of boids.elements) {
-        boid.update(boids, enemies)
-        for (let projectile of boid.projectiles.elements) {
-            projectile.update()
-            projectile.display()
-        }
-        boid.display()
-    }
-    pop()
-    displayMessage(debug, width/2 - 500, - height/2 + 200, 50, color(255, 80, 80))
-    displaySliderTitles()
 }
 
 /**
