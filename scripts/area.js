@@ -16,6 +16,8 @@ class Area {
 
         this.adjacents = [];
         this.items = [];
+
+        this.isHome = false;
     }
 
     draw() {

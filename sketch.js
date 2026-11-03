@@ -17,7 +17,12 @@ async function setup() {
     customFont = await loadFont('/assets/Roboto/static/Roboto-Regular.ttf');
 
     createCanvas(CANVASWIDTH, CANVASHEIGHT, WEBGL);
-    area = new Area(0,0,CANVASWIDTH/2-CANVASOFFSET*2,CANVASHEIGHT-CANVASOFFSET*2, PI/6) // initial container where all game object live
+    home = new Area(0, height -200, width-100, height-100, 0);
+    area = new Area(0,0,CANVASWIDTH/2-CANVASOFFSET*2,CANVASHEIGHT-CANVASOFFSET*2, 0) // initial container where all game object live
+    
+    home.adjacents.push(area)
+    area.adjacents.push(home)
+
     branch1 = area.createBranch(-PI/4, area.height)
     branch2 = area.createBranch(PI/4, area.height )
     branch1.adjacents.push(branch2)
@@ -53,6 +58,7 @@ function draw() {
     background(51)
     push()
     noStroke()
+    home.draw()
     area.draw()
     branch2.draw()
     branch1.draw()

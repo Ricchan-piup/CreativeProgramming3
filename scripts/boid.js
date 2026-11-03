@@ -15,7 +15,7 @@ class Boid {
 
         this.target = undefined
         this.projectiles = new Flock()
-
+        this.item = undefined;
 
         this.position = createVector(random(-CANVASWIDTH / 2 + CANVASOFFSET, CANVASWIDTH / 2 - CANVASOFFSET), random(-CANVASHEIGHT / 2 + CANVASOFFSET, CANVASHEIGHT / 2 - CANVASOFFSET))
         // this.position = createVector(x, y)
@@ -107,6 +107,8 @@ class Boid {
 
     // display the boid in the direction of its velocity with its corresponding colour
     display() {
+        if (this.item)
+            this.item.display()
         push()
         fill(this.colour)
         let theta = this.velocity.heading() + PI / 2
