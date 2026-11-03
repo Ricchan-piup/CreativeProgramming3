@@ -1,5 +1,5 @@
 class Boid {
-    constructor(flock, initialArea, colour = null, x = 0, y = 0, vX = 10, vY = 0, base = 10, height = 20) {
+    constructor(flock, initialArea, colour = null, base = 10, height = 20) {
         // state machine
         this.WANDERING = 0
         this.FIGHTING = 1
@@ -10,7 +10,7 @@ class Boid {
         this.area = []
         this.area.push(initialArea)
 
-        // belonging flock
+        // flock this boid belongs to
         this.flock = undefined
         this.index = undefined
         flock.addElement(this)
@@ -34,10 +34,10 @@ class Boid {
         this.boundariesBonusSpeed = 1; // this is used to bring back boids inside the boundaries when they go off bound
         this.wanderingAngle = 0 // used in wandering()
         this.fieldOfViewRadius = 100 // for now the boids can see all around them for simplicity
-        this.attackingRadius = 75; // the target is the closest enemy to the boid
-        this.attackingRange = 50;
-        this.attackCooldown = 1000;
-        this.attackTimer = 0;
+        this.disengageRange = 200; // the target is the closest enemy to the boid
+        this.attackRange = 75;
+        this.attackSpeed = 1000;
+        this.attackCooldown = 0;
         this.hp = new HealthBar(this, 1)
 
         // references to other objects
@@ -52,36 +52,49 @@ class Boid {
 
     }
 
-    update(boidFlock, enemyFlock) {
-        this.updateSliderValues()
-        // resets acceleration 
-        this.acceleration.mult(0)
-        // update timer 
-        this.attackTimer -= deltaTime;
-
-        // the three components of flock movement
+    /**
+     * Updates the acceleration of the boid to make it adapt to the flock
+     */
+    flockingBehaviour(boidFlock) {
+        // the three components of flocking behaviour
         let align = this.alignment(boidFlock.elements)
         let cohesion = this.cohesion(boidFlock.elements)
         let separate = this.separation(boidFlock.elements)
-        let noise = this.wandering()
         // multiply by the factors
         align.mult(this.alignmentFactor)
         cohesion.mult(this.cohesionFactor)
         separate.mult(this.separationFactor)
-        noise.mult(this.noiseFactor)
         // update acceleration
         this.acceleration.add(align)
         this.acceleration.add(cohesion)
         this.acceleration.add(separate)
+    }
+
+    /**
+     * Update the acceleration of the boids to add some noise to the boid's movements
+     */
+    noise() {
+        let noise = this.wandering()
+        noise.mult(this.noiseFactor)
         this.acceleration.add(noise)
-        
-        // noise
-        this.wandering()
-        this.updateClosestEnemy(enemyFlock) // update the target after moving, if the target is close enough, switch to FIGHTING state
+    }
+
+    update(boidFlock, enemyFlock) {
+        this.updateSliderValues()
+        this.acceleration.mult(0)
+        this.attackCooldown -= deltaTime; // update cooldown for boid attack
+
+        this.flockingBehaviour(boidFlock)
+        this.noise()
 
         if (this.state === this.FIGHTING) {
-            this.attackTarget()
+            debug = "fighting"
+            this.fightUpdate()
+        } else {
+            debug = "wander"
+            this.tryEnteringFight(enemyFlock)
         }
+
         // avoid the player
         let avoidPlayer = this.avoidPlayer()
         avoidPlayer.mult(this.fleePlayerFactor)
@@ -90,7 +103,7 @@ class Boid {
         this.areaUpdate()
         // update the velocity in terms of the acceleration
         this.velocity.add(p5.Vector.mult(this.acceleration, 1 / deltaTime))
-        // clamps the velocity of the boid so that is always moves at maxSpeed
+        // sets the velocity of the boid to maxSpeed
         let magnitude = this.velocity.mag();
         let justifiedMagnitude = constrain(magnitude, this.maxSpeed, this.maxSpeed + this.playerBonusSpeed + this.boundariesBonusSpeed)
         this.velocity.setMag(justifiedMagnitude)
@@ -274,9 +287,12 @@ class Boid {
         // this.acceleration.mult(this.playerBonusSpeed)
     }
 
-    // Sets the target to the closest enemy in the flock of enemies provided
-    // Also switched the state of the boid to attacking if the target is close enough
-    updateClosestEnemy(enemyFlock) {
+    /**
+     * Engage a fight with the closest enemy if it is within attackRange
+     * 
+     * @param {*} enemyFlock the enemy flock against which this function is attempted
+     */
+    tryEnteringFight(enemyFlock) {
         if (enemyFlock.elements.length === 0) return;
         let closestEnemy = enemyFlock.elements[0]
         // get closestBoid
@@ -288,37 +304,48 @@ class Boid {
                 distance = candidateDistance
             }
         }
-        this.target = closestEnemy
-        if (distance < this.attackingRadius + this.target.size / 2) {
+        if (distance < this.attackRange + closestEnemy.size / 2) {
+            this.target = closestEnemy
             this.enterState(this.FIGHTING)
         }
     }
 
-    attackTarget() {
+    /**
+     * Fight routine function:
+     * - ends the fight if the target is dead, or further that disengageRange
+     * - attacks the enemy if it is withing attackRange and attack cool
+     */
+    fightUpdate() {
         if (this.target.state === this.target.DEAD) // check if the target is dead
             this.enterState(this.WANDERING)
-        let dist = p5.Vector.dist(this.position, this.target.position)
-        if (dist > this.attackingRadius + this.target.size / 2)
+        let boidToEnemyVector = p5.Vector.sub(this.target.position, this.position)
+        let dist = boidToEnemyVector.mag()
+        if (dist > 2 * this.disengageRange + this.target.size / 2)
             this.enterState(this.WANDERING)
-        else if (dist < this.attackingRange + this.target.size / 2) {
-            // attackTarget
-            if (this.attackTimer < 0) {
-                this.enterState(this.ATTACKING)
-            }
+        this.tryAttackingTarget()
+        this.positionAgainstTarget()
+    }
+
+    tryAttackingTarget() {
+        this.attackCooldown -= deltaTime
+        if (!this.target) return
+        let distance = p5.Vector.dist(this.position, this.target.position)
+        if (distance < this.attackRange + this.target.size / 2 && this.attackCooldown < 0) {
+            new Projectile(this, this.target)
+            this.attackCooldown = this.attackSpeed
         }
-        this.positionAgainstTarget(this.target)
     }
 
     positionAgainstTarget() {
-        let steering = p5.Vector.sub(this.target.position, this.position);
-        let distance = steering.mag();
+        let steering = p5.Vector.sub(this.target.position, this.position)
+        let distance = steering.mag()
         steering.setMag(this.maxSpeed)
-        if (distance < this.attackingRange) {
+        if (distance < this.attackRange) {
             steering.mult(-1)
         } 
         steering.sub(this.velocity)
         steering.limit(this.maxForce)
-        steering.mult(this.cohesionFactor + this.alignmentFactor + this.separationFactor)
+        steering.mult((this.alignmentFactor + this.cohesionFactor + this.separationFactor + this.noiseFactor)*1.5)
         this.acceleration.add(steering)
     }
 
@@ -338,10 +365,10 @@ class Boid {
         // centrifugeal = p5.Vector.mult(dir, -2*this.attackingRange/distance)
         // this.acceleration.add((dir.add(centripetal)));
         // this.acceleration.add((dir.add(centrifugeal)));
-        if (distance < this.attackingRange) {
-            dir.mult(-this.attackingRange / distance) // dividing and multiplying by this.attackingRange makes the movement smoother because the acceleration goes from > 1 to < 1 when distance reaches attackingRange
+        if (distance < this.attackRange) {
+            dir.mult(-this.attackRange / distance) // dividing and multiplying by this.attackingRange makes the movement smoother because the acceleration goes from > 1 to < 1 when distance reaches attackingRange
         } else {
-            dir.mult(distance / this.attackingRange)
+            dir.mult(distance / this.attackRange)
         }
         this.acceleration.add((dir.add(gravitation)));
     }
@@ -351,8 +378,7 @@ class Boid {
         if (state === this.FIGHTING) {
         } else if (state === this.ATTACKING) {
             // TODO: play animation
-            new Projectile(this, this.target)
-            this.attackTimer = this.attackCooldown
+            
             // setTimeout usually execute the passed function in the global scope, so the this keyword becomes window
             // using .bind(this) makes it execute the function in the scope specified as the parameter (this in this case)
             // another method is to use an arrow function. () => {}

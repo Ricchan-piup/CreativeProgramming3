@@ -12,6 +12,11 @@ class HealthBar {
 
         if (this.currentHP <= 0) {
             this.actor.die()
+        } else {
+            this.actor.currentColor = color(255,255,255)
+            setTimeout(() => {
+                this.actor.currentColor = this.actor.color
+            }, 50)
         }
     }
 }

@@ -22,6 +22,7 @@ class Enemy {
 
         this.size = size
         this.color = color
+        this.currentColor = color
 
         this.attackTime = 500;
         this.updateTargetTimer = -501 // the enemy can't do anything for that long after attacking   
@@ -30,7 +31,7 @@ class Enemy {
 
     display() {
         push()
-        fill(this.color)
+        fill(this.currentColor)
         circle(this.position.x, this.position.y, this.size)
         pop()
     }
@@ -92,7 +93,7 @@ class Enemy {
         } else if (state === this.CHASING) {
             this.updateTargetTimer = -501
         } else if (state === this.DEAD) {
-            this.color = color(50, 50, 50)
+            this.currentColor = color(50, 50, 50)
         }
     }
 

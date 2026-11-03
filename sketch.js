@@ -41,8 +41,7 @@ async function setup() {
     enemies = new Flock()
 
     for (let i = 0; i < 10; i++) {
-        new Boid(boids, area, color(123, 255, 255))
-        // new Boid(boids, area, color(255, 123, 255))
+        new Boid(boids, home, color(120, 255, 120))
     }
 }
 
@@ -83,7 +82,7 @@ function draw() {
     pop()
 
     // DEBUGGING
-    displayMessage(debug, width/2 - 500, - height/2 + 200, 50, color(255, 80, 80))
+    displayMessage(debug, width/2 - 500, - height/2 + 200, 15, color(255, 80, 80))
     displaySliderTitles()
 }
 
@@ -112,14 +111,16 @@ function createSliders() {
 }
 
 /**
- * DEBUGGING: press middle mouse button to place a dummy.
+ * DEBUGGING: press middle mouse button to place a dummy, right button to place an enemy
  */
 function mousePressed(event) {
     debug = event.button
-    if (event.button != 1) return false
-    if (mouseX < width && mouseX > 0) // spawn an enemy if mouse is in the canvas
+    if (event.button === 0) return 
+    else if (event.button === 1) // spawn an enemy if mouse is in the canvas
         new Enemy(enemies, createVector(mouseX - width/2 + player.position.x, mouseY - height/2 + player.position.y), 15, 1000, 30, color(255, 100, 100), true)
-    return false
+    else {
+        new Enemy(enemies, createVector(mouseX - width/2 + player.position.x, mouseY - height/2 + player.position.y), 15, 50, 30, color(255, 100, 100), false)
+    }
 }
 
 /**
@@ -161,6 +162,7 @@ function windowResized() {
     CANVAS.position(x, y);
     CANVAS.style('display', 'block')
 
+    let increment
     for (let slider of sliders) {
     slider.position(30, increment)
     increment += 30
