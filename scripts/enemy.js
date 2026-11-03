@@ -1,5 +1,5 @@
 class Enemy {
-    constructor(flock, initialPos, maxSpeed, maxHealth, size, color) {
+    constructor(flock, initialPos, maxSpeed, maxHealth, size, color, isDummy = false) {
         this.CHASING = 0
         this.ATTACKING = 1
         this.DEAD = 2
@@ -25,6 +25,7 @@ class Enemy {
 
         this.attackTime = 500;
         this.updateTargetTimer = -501 // the enemy can't do anything for that long after attacking   
+        this.isDummy = isDummy
     }
 
     display() {
@@ -37,6 +38,7 @@ class Enemy {
     // The enemy uses a simple state machine to switch between the chasing and attacking behaviour
     // After entering the attacking state the enemy can't move for a while to simulate an attack animation
     update(boidFlock) {
+        if (this.isDummy) return;
         if (this.state === this.CHASING) {
             this.updateTarget(boidFlock)
             this.seekTarget()

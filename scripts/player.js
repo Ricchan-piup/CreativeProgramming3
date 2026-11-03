@@ -66,7 +66,6 @@ class Player {
                 if (adj.testIsInside(this))
                     this.area.push(adj)
             }
-            message 
             this.area[0].containPlayer(this)
         }
     }

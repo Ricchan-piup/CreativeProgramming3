@@ -1,60 +1,58 @@
 class Boid {
     constructor(flock, initialArea, colour = null, x = 0, y = 0, vX = 10, vY = 0, base = 10, height = 20) {
+        // state machine
         this.WANDERING = 0
         this.FIGHTING = 1
         this.ATTACKING = 2
         this.state = this.WANDERING
+
+        // area where the boid lives
         this.area = []
         this.area.push(initialArea)
 
-        // A BOID MUST BELONG TO A FLOCK
-        // flock.addElements sets the flock and index
+        // belonging flock
         this.flock = undefined
         this.index = undefined
         flock.addElement(this)
 
-        this.target = undefined
-        this.projectiles = new Flock()
-        this.item = undefined;
-
-        this.position = createVector(random(-CANVASWIDTH / 2 + CANVASOFFSET, CANVASWIDTH / 2 - CANVASOFFSET), random(-CANVASHEIGHT / 2 + CANVASOFFSET, CANVASHEIGHT / 2 - CANVASOFFSET))
-        // this.position = createVector(x, y)
-        this.velocity = p5.Vector.random2D()
-        // this.velocity = createVector(vX, vY)
-        this.velocity.setMag(random(10, 30))
-        this.acceleration = createVector(0, 0)
-        this.maxSpeed = 10;
-        this.maxForce = 0;
-        this.playerBonusSpeed = 0; // this is used to increase the velocity of the boid when the player gets to close / alternatively distance between boids and player can also be used but this gives a smoother acceleration
-        this.boundariesBonusSpeed = 1; // this is used to bring back boids inside the boundaries when they go off bound
-        this.wanderingAngle = 0 // used in wandering()
-        this.fieldOfViewRadius = 100 // for now the boids can see all around them for simplicity
-        this.attackingRadius = 70; // the target is the closest enemy to the boid
-        this.attackingRange = 50;
-        this.attackCooldown = 1000;
-        this.attackTimer = 0;
-        this.hp = new HealthBar(this, 1)
-
-
-        // defines the size of the boid
-        this.base = base
-        this.height = height
         // parameters for flock behaviour
-        // The following should be between 0 (no influence) and maxVelocity, 
-        // values bigger than maxSpeed don't really have an influence because it will increase
-        // the force limit over the maximum speed boids can have, which does not have an effect
         this.alignmentFactor = 0 // how much the boid align with the rest of its flock 
         this.cohesionFactor = 0 // how much the boid cohede with the rest of its flock
         this.separationFactor = 0 // how much the boids avoids packing with the rest of its flock
         this.noiseFactor = 0
         this.fleePlayerFactor = 100
+        this.maxForce = 0;
 
+        // position, velocity and acceleration
+        this.position = createVector(random(-CANVASWIDTH / 2 + CANVASOFFSET, CANVASWIDTH / 2 - CANVASOFFSET), random(-CANVASHEIGHT / 2 + CANVASOFFSET, CANVASHEIGHT / 2 - CANVASOFFSET))
+        this.velocity = createVector(0, 0)
+        this.acceleration = createVector(0, 0)
+
+        // stats
+        this.maxSpeed = 10;
+        this.playerBonusSpeed = 0; // this is used to increase the velocity of the boid when the player gets to close / alternatively distance between boids and player can also be used but this gives a smoother acceleration
+        this.boundariesBonusSpeed = 1; // this is used to bring back boids inside the boundaries when they go off bound
+        this.wanderingAngle = 0 // used in wandering()
+        this.fieldOfViewRadius = 100 // for now the boids can see all around them for simplicity
+        this.attackingRadius = 75; // the target is the closest enemy to the boid
+        this.attackingRange = 50;
+        this.attackCooldown = 1000;
+        this.attackTimer = 0;
+        this.hp = new HealthBar(this, 1)
+
+        // references to other objects
+        this.target = undefined
+        this.projectiles = new Flock()
+        this.item = undefined;
+
+        // appearannce
+        this.base = base
+        this.height = height
         this.colour = colour || color(random(0, 255), random(0, 255), random(0, 255)) // color of the boid, a random color is given if the color is not specified during intialization
 
-        // those two attributes are necessary to add and remove boids to a flock
     }
 
-    update(boidFlock, enemyFlock) {
+    sliders() {
         // update values of factors based on sliders
         this.alignmentFactor = alignSlider.value()
         this.cohesionFactor = cohesionSlider.value()
@@ -62,6 +60,10 @@ class Boid {
         this.noiseFactor = noiseSlider.value()
         this.maxSpeed = speedSlider.value()
         this.maxForce = forceSlider.value()
+    }
+
+    update(boidFlock, enemyFlock) {
+        this.sliders()
         // resets acceleration 
         this.acceleration.mult(0)
         // update timer 
@@ -82,6 +84,7 @@ class Boid {
         this.acceleration.add(cohesion)
         this.acceleration.add(separate)
         this.acceleration.add(noise)
+        
         // noise
         this.wandering()
         this.updateClosestEnemy(enemyFlock) // update the target after moving, if the target is close enough, switch to FIGHTING state
@@ -254,18 +257,18 @@ class Boid {
     // Also switched the state of the boid to attacking if the target is close enough
     updateClosestEnemy(enemyFlock) {
         if (enemyFlock.elements.length === 0) return;
-        let closestBoid = enemyFlock.elements[0]
+        let closestEnemy = enemyFlock.elements[0]
         // get closestBoid
-        let distance = p5.Vector.dist(this.position, closestBoid.position)
+        let distance = p5.Vector.dist(this.position, closestEnemy.position)
         for (let enemy of enemyFlock.elements) {
             let candidateDistance = p5.Vector.dist(this.position, enemy.position)
             if (candidateDistance < distance) {
-                closestBoid = enemy
+                closestEnemy = enemy
                 distance = candidateDistance
             }
         }
-        this.target = closestBoid
-        if (distance < this.attackingRadius + this.target.size) {
+        this.target = closestEnemy
+        if (distance < this.attackingRadius + this.target.size / 2) {
             this.enterState(this.FIGHTING)
         }
     }
@@ -282,20 +285,20 @@ class Boid {
                 this.enterState(this.ATTACKING)
             }
         }
-        this.rotateAround(this.target) // This is pretty fun to switch on but I don't need for now
+        this.positionAgainstTarget(this.target)
     }
 
-    distanceFromTarget(target) {
-        let dir = p5.Vector.sub(this.target.position, this.position);
-        let distance = dir.mag();
-        dir.setMag(2 * this.maxSpeed)
+    positionAgainstTarget() {
+        let steering = p5.Vector.sub(this.target.position, this.position);
+        let distance = steering.mag();
+        steering.setMag(this.maxSpeed)
         if (distance < this.attackingRange) {
-            gravitation = p5.Vector.rotate(dir, HALF_PI)
-            dir.mult(-2 / distance)
-        } else {
-            // dir.mult(distance)
-        }
-        // this.acceleration = (dir.add(gravitation));
+            steering.mult(-1)
+        } 
+        steering.sub(this.velocity)
+        steering.limit(this.maxForce)
+        steering.mult(this.cohesionFactor + this.alignmentFactor + this.separationFactor)
+        this.acceleration.add(steering)
     }
 
     // Not using right, it makes the boids rotate around their target and very hard to kill
@@ -363,7 +366,6 @@ class Boid {
                 if (adj.testIsInside(this))
                     this.area.push(adj)
             }
-            message = this.area[0].rotation
         }
         this.area[0].containKinematicObject(this)
 
