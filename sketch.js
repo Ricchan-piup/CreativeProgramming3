@@ -20,7 +20,7 @@ let debug = ""
 async function setup() {
     
     // initialize the canvas and load the font
-    customFont = await loadFont('/assets/Roboto/static/Roboto-Regular.ttf');
+    customFont = await loadFont('./assets/Roboto/static/Roboto-Regular.ttf');
     CANVASWIDTH = windowWidth
     CANVASHEIGHT = windowHeight
     CANVAS = createCanvas(CANVASWIDTH, CANVASHEIGHT, WEBGL);
