@@ -3,7 +3,7 @@ var CANVASWIDTH;
 var CANVASHEIGHT;
 const CANVASOFFSET = 100;
 
-let alignSlider, cohesionSlider, separationSlider, noiseSlider, speedSlider, forceSlider;
+let alignSlider, cohesionSlider, separationSlider,avoidPlayerSlider, noiseSlider, speedSlider, forceSlider;
 let sliders = []
 
 let area
@@ -91,9 +91,10 @@ function draw() {
 
 
 function createSliders() {
-    alignSlider = createSlider(0, 20, 20, 0.1)
-    cohesionSlider = createSlider(0, 20, 30, 0.1)
-    separationSlider = createSlider(0, 30, 30, 0.1)
+    alignSlider = createSlider(0, 100, 20, 0.1)
+    cohesionSlider = createSlider(0, 100, 30, 0.1)
+    separationSlider = createSlider(0, 100, 30, 0.1)
+    avoidPlayerSlider = createSlider(0, 100, 50, 0.1)
     noiseSlider = createSlider(0, 30, 15, 0.1)
     speedSlider = createSlider(0, 50, 10, 0.1)
     forceSlider = createSlider(0, 1, 0.2, 0.01)
@@ -101,6 +102,7 @@ function createSliders() {
     sliders.push(alignSlider)
     sliders.push(cohesionSlider)
     sliders.push(separationSlider)
+    sliders.push(avoidPlayerSlider)
     sliders.push(noiseSlider)
     sliders.push(speedSlider)
     sliders.push(forceSlider)
@@ -146,7 +148,7 @@ function displaySliderTitles() {
     fill(color(8, 8, 8, 90))
     rect(16 - width/2, 16 - height/2, 340, 250, 30)
     pop()
-    let messages = ["alignment", "cohesion", "separation", "noise", "speed", "maxForce"]
+    let messages = ["alignment", "cohesion", "separation", "avoidPlayer", "noise", "speed", "maxForce"]
     for (let i = 0; i < sliders.length; i++) {
         let s = sliders[i];
         let x = s.elt.getBoundingClientRect().right - windowWidth/2 + 10;

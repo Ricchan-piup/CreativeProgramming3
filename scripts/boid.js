@@ -20,7 +20,7 @@ class Boid {
         this.cohesionFactor = 0 // how much the boid cohede with the rest of its flock
         this.separationFactor = 0 // how much the boids avoids packing with the rest of its flock
         this.noiseFactor = 0
-        this.fleePlayerFactor = 100
+        this.avoidPlayerFactor = 0
         this.maxForce = 0;
 
         // position, velocity and acceleration
@@ -98,7 +98,7 @@ class Boid {
 
         // avoid the player
         let avoidPlayer = this.avoidPlayer()
-        avoidPlayer.mult(this.fleePlayerFactor)
+        avoidPlayer.mult(this.avoidPlayerFactor)
         this.acceleration.add(avoidPlayer)
         // contain the boid inside the current are it is located, only if there is only one area
         this.areaUpdate()
@@ -122,6 +122,7 @@ class Boid {
         this.alignmentFactor = alignSlider.value()
         this.cohesionFactor = cohesionSlider.value()
         this.separationFactor = separationSlider.value()
+        this.avoidPlayerFactor = avoidPlayerSlider.value()
         this.noiseFactor = noiseSlider.value()
         this.maxSpeed = speedSlider.value()
         this.maxForce = forceSlider.value()
@@ -227,7 +228,7 @@ class Boid {
             if (distance < desiredSeparation) {
                 nearbyBoidsNumber++
                 let boidRepulsion = p5.Vector.sub(this.position, boid.position) // gets the direction of the vector
-                boidRepulsion.setMag(1 / distance)
+                boidRepulsion.setMag(this.base / distance)
                 steering.add(boidRepulsion)
             }
         }
