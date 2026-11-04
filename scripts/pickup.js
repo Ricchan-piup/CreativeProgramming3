@@ -4,12 +4,9 @@ class PickUp{
         this.position = position;
         this.color = color;
         this.size = size;
-        
-        this.area = area;
-        this.boid = null;
     }
 
-    display() { 
+    draw() { 
         push()
         fill(this.color)
         circle(this.position.x, this.position.y, this.size)
@@ -29,7 +26,6 @@ class PickUp{
             if (distance < this.size/2) {
                 this.boid = boid;
                 boid.item = this;
-                this.area.removePickUp(this);
             }
         }
     }

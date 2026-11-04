@@ -18,4 +18,6 @@ class Flock {
         for (let i = index; i<this.elements.length; i++)
             this.elements[i].index -= 1;
     }
+
+
 }

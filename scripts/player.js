@@ -19,7 +19,7 @@ class Player {
         this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
     }
 
-    display() {
+    draw() {
         circle(this.position.x, this.position.y, 30)
     }
 

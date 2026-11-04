@@ -12,7 +12,7 @@ class Projectile {
         this.diameter = 10
     }
 
-    display() {
+    draw() {
         push()
         fill(this.color)
         circle(this.position.x, this.position.y, this.diameter)

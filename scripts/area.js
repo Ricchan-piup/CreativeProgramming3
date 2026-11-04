@@ -15,7 +15,6 @@ class Area {
         this.color = areaColor;
 
         this.adjacents = [];
-        this.items = [];
 
         this.isHome = false;
     }
@@ -28,9 +27,6 @@ class Area {
         rectMode(CENTER)
         rect(0, 0, this.width, this.height)
         pop()
-        for (let item of this.items) {
-            item.display()
-        }
     }
 
     /**
@@ -75,34 +71,54 @@ class Area {
      */
     containKinematicObject(object) {
         let localObjectPosition = this.worldToLocal(object.position) // local coordinates of the object
-        let desiredInLocal = createVector(0, 0)
+        let localVelocity = createVector(object.velocity.x, object.velocity.y)
+        localVelocity.rotate(this.rotation) // TO CONVERT A FORCE TO LOCAL SPACE: ONLY ROTATE IT !!!!!
+        let desiredInLocal = localVelocity // the vector in direction of the desired position for the boid
+
+        let offset = object.height*2; // boid starts steering offset units of distance before the wall
+        let distanceToClosestWall = offset; // keep track of the distance to the closest wall
 
         // Check local coordinates against bounds of the box, and calculate the direction of the force (!!in local coordinates!!) that needs to be applied
         //  to keep the object bounded.
-        if (localObjectPosition.x < -this.width/2) {
-            desiredInLocal = createVector(object.maxSpeed + object.boundariesBonusSpeed, object.velocity.y)
-        } else if (localObjectPosition.x > this.width/2) {
-            desiredInLocal = createVector(-(object.maxSpeed + object.boundariesBonusSpeed), object.velocity.y)
-        }
-        if (localObjectPosition.y < -this.height/2) {
-            desiredInLocal = createVector(object.velocity.x, object.maxSpeed + object.boundariesBonusSpeed)
-        } else if (localObjectPosition.y > this.height/2) {
-            desiredInLocal = createVector(object.velocity.x, -(object.maxSpeed + object.boundariesBonusSpeed))
+
+        if (localObjectPosition.x < -this.width/2 + offset) {
+            desiredInLocal.x = object.boundariesBonusSpeed  
+            distanceToClosestWall = this.width/2 + localObjectPosition.x
+        } else if (localObjectPosition.x > this.width/2 - offset) {
+            desiredInLocal.x = -object.boundariesBonusSpeed 
+            distanceToClosestWall = this.width/2 - localObjectPosition.x
         }
 
+        if (localObjectPosition.y < -this.height/2 + offset) {
+            desiredInLocal.y = object.boundariesBonusSpeed 
+            let dist = this.height/2 + localObjectPosition.y
+            if (dist < distanceToClosestWall)
+                distanceToClosestWall = dist
+        } else if (localObjectPosition.y > this.height/2 - offset) {
+            desiredInLocal.y = -object.boundariesBonusSpeed 
+            let dist = this.height/2 - localObjectPosition.y
+            if (dist < distanceToClosestWall)
+                distanceToClosestWall = dist
+        }
+
+        // Note: reduce this to make the boid "bounce against the wall more", reduce it to make them steer in a smoother way (although they can pass through the wall in that case)
+        if (distanceToClosestWall < 0.1) 
+            distanceToClosestWall = 0.1 // clamp distance to closest wall to prevent the force from growing too strong
+
         // calculates an appropriate magnitude for the force and applies it.
-        if (desiredInLocal.mag() != 0) {
+        if (distanceToClosestWall < offset) {
+            // the bonus speed the boid gains to stay within the wall: proportional to its own speed to keep a similar reaction with different speeds, 
+            // inversely proportional to the distance to the wall
+            object.boundariesBonusSpeed = object.maxSpeed/distanceToClosestWall
+
             // convert the force from local to world coordinates.
-            let desiredInWorld = desiredInLocal.rotate(-this.rotation);
-            object.boundariesBonusSpeed += 2 // boost the velocity of the object so that it gets back inside the box faster.
-            desiredInWorld.normalize()
-            desiredInWorld.mult(object.maxSpeed + object.boundariesBonusSpeed)
-            let steer = p5.Vector.sub(desiredInWorld, object.velocity)
+            let desiredInWorld = desiredInLocal.rotate(-this.rotation); // convert the desired in vector to the position in world space
+            desiredInWorld.setMag(object.maxSpeed+object.boundariesBonusSpeed) // go to that desiredInWorld at a boosted speed
+            let steer = p5.Vector.sub(desiredInWorld, object.velocity) // get the vector needed to go in that position
             object.acceleration.add(steer) 
         } else { 
             // gradually decrease the temporary boost that was accorded to the object.
             object.boundariesBonusSpeed > 1 ? object.boundariesBonusSpeed *= 0.8 : object.boundariesBonusSpeed = 1
-            object.enclosureBonusForce > 1 ? object.enclosureBonusForce *= 0.8 : object.enclosureBonusForce = 1
         }
     }
 
@@ -176,15 +192,17 @@ class Area {
         return newArea
     }
 
+    /**
+     * Spawn a pickup at the world position corresponding to the local position given as a parameter, and returns it
+     * 
+     * @param {*} localPositionX 
+     * @param {*} localPositionY 
+     * @return the pickup spawned
+     */
     spawnPickUp(localPositionX, localPositionY) {
         if (abs(localPositionX) > this.width/2 || abs(localPositionY) > this.height > 2)
             console.log("object out of bound")
         let worldPosition = this.localToWorld(createVector(localPositionX, localPositionY));
-        this.items.push(new PickUp(this, worldPosition, 20, color(255, 255, 0)))
-    }
-
-    removePickUp(pickUp) {
-        let index = this.items.indexOf(pickUp)
-        this.items.splice(index, 1)
+        return new PickUp(this, worldPosition, 20, color(255, 255, 0))
     }
 }

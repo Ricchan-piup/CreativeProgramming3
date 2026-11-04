@@ -12,6 +12,7 @@ let player
 let boids
 let enemies
 let enemy
+let itemManager
 
 let customFont
 let debug = ""
@@ -27,6 +28,7 @@ async function setup() {
     createSliders()
 
     home = new Area(0, 0, 800, 800, 0);
+    home.rotation = PI/4
     area = new Area(0, -650, 400, 800, 0) // initial container where all game object live
     home.adjacents.push(area)
     area.adjacents.push(home)
@@ -34,14 +36,16 @@ async function setup() {
     branch2 = area.createBranch(PI/4, area.height )
     branch1.adjacents.push(branch2)
     branch2.adjacents.push(branch1)
-    area.spawnPickUp(0, -200)
 
     boids = new Flock()
     player = new Player(area)
     enemies = new Flock()
+    itemManager = new Flock()
+    itemManager.addElement(area.spawnPickUp(0, -height/2 + 100))
 
-    for (let i = 0; i < 10; i++) {
-        new Boid(boids, home, color(120, 255, 120))
+
+    for (let i = 0; i < 25; i++) {
+        new Boid(boids, area, color(120, 255, 120))
     }
 }
 
@@ -62,22 +66,21 @@ function draw() {
 
     // player
     player.update()
-    player.display()
+    player.draw()
 
     // enemies
     for (let enemy of enemies.elements) {
         enemy.update(boids)
-        enemy.display()
+        enemy.draw()
     }
 
-    // flock
     for (let boid of boids.elements) {
         boid.update(boids, enemies)
-        for (let projectile of boid.projectiles.elements) {
-            projectile.update()
-            projectile.display()
-        }
-        boid.display()
+        boid.draw()
+    }
+
+    for (let item of itemManager.elements) {
+        item.draw()
     }
     pop()
 
@@ -140,7 +143,7 @@ function displayMessage(message, x, y, size, color) {
  */
 function displaySliderTitles() {
     push()
-    fill(color(8, 8, 8, 50))
+    fill(color(8, 8, 8, 90))
     rect(16 - width/2, 16 - height/2, 340, 250, 30)
     pop()
     let messages = ["alignment", "cohesion", "separation", "noise", "speed", "maxForce"]
@@ -148,8 +151,8 @@ function displaySliderTitles() {
         let s = sliders[i];
         let x = s.elt.getBoundingClientRect().right - windowWidth/2 + 10;
         let y = s.elt.getBoundingClientRect().bottom - windowHeight/2 - 2;
-        
-        displayMessage(messages[i], x, y, 25, color(77, 100, 255))
+        push()
+        displayMessage(messages[i], x, y, 25, color(233, 233, 233))
     }
 } 
 

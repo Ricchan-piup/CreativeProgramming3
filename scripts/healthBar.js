@@ -19,4 +19,6 @@ class HealthBar {
             }, 50)
         }
     }
+
+    
 }

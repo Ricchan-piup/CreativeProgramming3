@@ -29,7 +29,7 @@ class Enemy {
         this.isDummy = isDummy
     }
 
-    display() {
+    draw() {
         push()
         fill(this.currentColor)
         circle(this.position.x, this.position.y, this.size)

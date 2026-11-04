@@ -88,10 +88,8 @@ class Boid {
         this.noise()
 
         if (this.state === this.FIGHTING) {
-            debug = "fighting"
             this.fightUpdate()
         } else {
-            debug = "wander"
             this.tryEnteringFight(enemyFlock)
         }
 
@@ -109,6 +107,9 @@ class Boid {
         this.velocity.setMag(justifiedMagnitude)
         // update the position of the boid
         this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
+        for (let projectile of this.projectiles.elements) {
+            projectile.update()
+        }
     }
 
         updateSliderValues() {
@@ -124,9 +125,9 @@ class Boid {
     /**
      * display the boid
      */
-    display() {
+    draw() {
         if (this.item)
-            this.item.display()
+            this.item.draw()
         push()
         fill(this.colour)
         let theta = this.velocity.heading() + PI / 2
@@ -136,6 +137,9 @@ class Boid {
             - this.base / 2, this.height / 2,
             this.base / 2, this.height / 2)
         pop()
+        for (let projectile of this.projectiles.elements) {
+            projectile.draw()
+        }
     }
 
     /**
@@ -349,6 +353,7 @@ class Boid {
         this.acceleration.add(steering)
     }
 
+    // TODO: Check whether this is useful
     // Not using right, it makes the boids rotate around their target and very hard to kill
     // I could also draw a path around the enemy and make the boid follow it... It would probably be way easier
     rotateAround() {
@@ -373,6 +378,7 @@ class Boid {
         this.acceleration.add((dir.add(gravitation)));
     }
 
+    // TODO: Check whether this is useful
     enterState(state) {
         this.state = state
         if (state === this.FIGHTING) {
@@ -413,8 +419,7 @@ class Boid {
                 if (adj.testIsInside(this))
                     this.area.push(adj)
             }
+            this.area[0].containKinematicObject(this)
         }
-        this.area[0].containKinematicObject(this)
-
     }
 }
