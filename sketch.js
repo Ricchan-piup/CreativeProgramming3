@@ -74,13 +74,13 @@ function draw() {
         enemy.draw()
     }
 
+    for (let item of itemManager.elements) {
+        item.draw()
+    }
+
     for (let boid of boids.elements) {
         boid.update(boids, enemies)
         boid.draw()
-    }
-
-    for (let item of itemManager.elements) {
-        item.draw()
     }
     pop()
 

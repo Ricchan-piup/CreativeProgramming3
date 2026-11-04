@@ -80,6 +80,9 @@ class Boid {
     }
 
     update(boidFlock, enemyFlock) {
+        if (this.state === this.ATTACKING)
+            return;
+
         this.updateSliderValues()
         this.acceleration.mult(0)
         this.attackCooldown -= deltaTime; // update cooldown for boid attack
@@ -105,6 +108,8 @@ class Boid {
         let magnitude = this.velocity.mag();
         let justifiedMagnitude = constrain(magnitude, this.maxSpeed, this.maxSpeed + this.playerBonusSpeed + this.boundariesBonusSpeed)
         this.velocity.setMag(justifiedMagnitude)
+        if (this.attacking)
+            this.velocity.setMag(0)
         // update the position of the boid
         this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime))
         for (let projectile of this.projectiles.elements) {
@@ -335,8 +340,7 @@ class Boid {
         if (!this.target) return
         let distance = p5.Vector.dist(this.position, this.target.position)
         if (distance < this.attackRange + this.target.size / 2 && this.attackCooldown < 0) {
-            new Projectile(this, this.target)
-            this.attackCooldown = this.attackSpeed
+            this.enterState(this.ATTACKING)
         }
     }
 
@@ -353,7 +357,7 @@ class Boid {
         this.acceleration.add(steering)
     }
 
-    // TODO: Check whether this is useful
+    // TODO: Check if this is safe to delete
     // Not using right, it makes the boids rotate around their target and very hard to kill
     // I could also draw a path around the enemy and make the boid follow it... It would probably be way easier
     rotateAround() {
@@ -384,7 +388,12 @@ class Boid {
         if (state === this.FIGHTING) {
         } else if (state === this.ATTACKING) {
             // TODO: play animation
-            
+            this.attackCooldown = this.attackSpeed + 200
+            setTimeout(() => {
+                new Projectile(this, this.target)
+                this.enterState(this.FIGHTING)
+            }, 200)
+
             // setTimeout usually execute the passed function in the global scope, so the this keyword becomes window
             // using .bind(this) makes it execute the function in the scope specified as the parameter (this in this case)
             // another method is to use an arrow function. () => {}
