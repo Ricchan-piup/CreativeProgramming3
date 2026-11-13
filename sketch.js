@@ -17,6 +17,9 @@ let itemManager
 let customFont
 let debug = ""
 
+const DEBUG = true;
+let snake;
+
 async function setup() {
     
     // initialize the canvas and load the font
@@ -25,6 +28,14 @@ async function setup() {
     CANVASHEIGHT = windowHeight
     CANVAS = createCanvas(CANVASWIDTH, CANVASHEIGHT, WEBGL);
     CANVAS.style('display', 'block');
+
+    if (DEBUG) {
+        snake = new snakeEnemy(50)
+        snake.setup()
+        return
+    };
+
+
     createSliders()
 
     home = new Area(0, 0, 800, 800, 0);
@@ -50,6 +61,12 @@ async function setup() {
 }
 
 function draw() {
+    if (DEBUG) {
+        background(51)
+        snake.update()
+        snake.draw()
+        return
+    }
     
     push()
     translate(-player.position.x, -player.position.y) // shifts the "camera" so the player always stays at the center of the screen

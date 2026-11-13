@@ -308,6 +308,7 @@ class Boid {
         // get closestBoid
         let distance = p5.Vector.dist(this.position, closestEnemy.position)
         for (let enemy of enemyFlock.elements) {
+            if (enemy.state === enemy.DEAD) return
             let candidateDistance = p5.Vector.dist(this.position, enemy.position)
             if (candidateDistance < distance) {
                 closestEnemy = enemy
