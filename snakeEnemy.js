@@ -3,14 +3,22 @@ class snakeEnemy {
     constructor(length) {
         this.length = length
 
-        this.maxSpeed = 10;
+        this.maxSpeed = 5;
         this.maxForce = this.maxSpeed*0.5;
+
+        this.noOffsetAbsolutePosition = createVector(0,0)
+        this.absolutePosition = createVector(0,0)
         this.position = createVector(0,0);
+
         this.velocity = createVector(10,0);
         this.acceleration = createVector(0,0);
         this.wanderingAngle = 0;
 
+        this.target = createVector(0,0)
+
         this.body = []
+
+        this.color = color(random(0,255), random(0,255), random(0,255))
     }
 
     setup() {
@@ -32,12 +40,23 @@ class snakeEnemy {
         this.acceleration = createVector(0,0)
         // let noise = this.wandering();
 
-        this.acceleration.add(this.seekTarget())
+        // this.acceleration.add(this.seekTarget())
+        this.acceleration.add(this.wandering())
 
         this.velocity.add(this.acceleration)
-        this.velocity.setMag(this.maxSpeed)
+        this.velocity.setMag(this.maxSpeed*0.8)
         
-        this.position.add(this.velocity)
+        this.absolutePosition.add(this.velocity)
+        this.noOffsetAbsolutePosition.add(this.velocity)
+        // this.position.add(this.velocity)
+
+        let perpendicularOffset = createVector(this.velocity.x, this.velocity.y).rotate(HALF_PI)
+        perpendicularOffset.mult(sin(millis()/100))
+        perpendicularOffset.mult(25)
+        // perpendicularOffset = 0 // Add this to stop the artificial wiggling
+
+        this.absolutePosition = p5.Vector.add(this.noOffsetAbsolutePosition, perpendicularOffset)
+
         this.keepInsideFrame()
     }
 
@@ -50,40 +69,42 @@ class snakeEnemy {
         for (let i = 0; i < this.length; i++) {
             this.body[this.length-1-i].draw()
         }
-        translate(this.position.x, this.position.y)
-        fill(color(200, 50, 50))
-        circle(0,0,30)
+
+        // USE FOR DEBUG
+        // translate(this.absolutePosition.x, this.absolutePosition.y)
+        // fill(this.color)
+        // // circle(0,0,30)
         pop()
     }
 
 
     wandering() {
-        let angularAcceleration = random(-0.5, 0.5);
+        let angularAcceleration = random(-0.3, 0.3);
         this.wanderingAngle += angularAcceleration
         let direction = p5.Vector.setMag(this.velocity, 50)
-        let nextPosition = p5.Vector.add(this.position, direction);
+        let nextPosition = p5.Vector.add(this.absolutePosition, direction);
         let noise = createVector(10 * cos(this.wanderingAngle), 10 * sin(this.wanderingAngle))
         let recalculatedNextPosition = p5.Vector.add(nextPosition, noise)
-        let desiredVelocity = p5.Vector.sub(recalculatedNextPosition, this.position).setMag(this.maxSpeed)
+        let desiredVelocity = p5.Vector.sub(recalculatedNextPosition, this.absolutePosition).setMag(this.maxSpeed)
         let steering = p5.Vector.sub(desiredVelocity, this.velocity)
         steering.limit(this.maxForce)
         // use the following to debug
-        push()
-        noFill()
-        stroke(color(50,200,50))
-        circle(nextPosition.x, nextPosition.y, 50)
-        line(nextPosition.x, nextPosition.y, recalculatedNextPosition.x, recalculatedNextPosition.y)
-        line(this.position.x, this.position.y, this.position.x+desiredVelocity.x, this.position.y+desiredVelocity.y)
-        circle(nextPosition.x , nextPosition.y, 10)
-        pop()   
+        // push()
+        // noFill()
+        // stroke(color(50,200,50))
+        // circle(nextPosition.x, nextPosition.y, 50)
+        // line(nextPosition.x, nextPosition.y, recalculatedNextPosition.x, recalculatedNextPosition.y)
+        // line(this.position.x, this.position.y, this.position.x+desiredVelocity.x, this.position.y+desiredVelocity.y)
+        // circle(nextPosition.x , nextPosition.y, 10)
+        // pop()   
         return steering
     }
 
     seekTarget() {
         
-        let target = createVector(mouseX - CANVASWIDTH/2, mouseY - CANVASHEIGHT/2)
+        this.target = createVector(mouseX - CANVASWIDTH/2, mouseY - CANVASHEIGHT/2)
 
-        let desiredVelocity = p5.Vector.sub(target, this.position).setMag(this.maxSpeed)
+        let desiredVelocity = p5.Vector.sub(this.target, this.absolutePosition).setMag(this.maxSpeed)
 
         let steering = p5.Vector.sub(desiredVelocity, this.velocity)
 

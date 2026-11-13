@@ -18,7 +18,7 @@ let customFont
 let debug = ""
 
 const DEBUG = true;
-let snake;
+let snakes = [];
 
 async function setup() {
     
@@ -30,9 +30,12 @@ async function setup() {
     CANVAS.style('display', 'block');
 
     if (DEBUG) {
-        snake = new snakeEnemy(50)
-        snake.setup()
-        return
+        for (let i = 0; i < 100; i++) 
+            {
+            snakes.push(new snakeEnemy(30))
+            snakes[i].setup()
+       }
+       return
     };
 
 
@@ -63,8 +66,9 @@ async function setup() {
 function draw() {
     if (DEBUG) {
         background(51)
-        snake.update()
-        snake.draw()
+        for (let snake of snakes)
+        {snake.update()
+        snake.draw()}
         return
     }
     
