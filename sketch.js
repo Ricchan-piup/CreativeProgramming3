@@ -23,16 +23,16 @@ let snakes = [];
 async function setup() {
     
     // initialize the canvas and load the font
-    customFont = await loadFont('./assets/Roboto/static/Roboto-Regular.ttf');
+    // customFont = await loadFont('./assets/Roboto/static/Roboto-Regular.ttf');
     CANVASWIDTH = windowWidth
     CANVASHEIGHT = windowHeight
     CANVAS = createCanvas(CANVASWIDTH, CANVASHEIGHT, WEBGL);
     CANVAS.style('display', 'block');
 
     if (DEBUG) {
-        for (let i = 0; i < 100; i++) 
+        for (let i = 0; i < 3; i++) 
             {
-            snakes.push(new snakeEnemy(30))
+            snakes.push(new snakeEnemy(300))
             snakes[i].setup()
        }
        return
