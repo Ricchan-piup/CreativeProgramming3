@@ -1,9 +1,18 @@
 class HealthBar {
 
-    constructor(actor, maxHP) {
+    constructor(actor, maxHP, verticalOffset = null, width = null, height = null, border = null) {
         this.actor = actor
         this.maxHP = maxHP
         this.currentHP = maxHP
+
+        this.position = createVector(0,0)
+
+        this.verticalOffset = verticalOffset === null ? this.actor.size + 20 : verticalOffset;
+        this.width = width === null ? actor.size*2+50 : width;
+        this.height = height === null ? 12 : height;
+        this.border = border === null ? 3 : border
+
+        this.greenWidth = this.width-2*this.border;
     }
 
     takeDamage(damage) {
@@ -18,7 +27,21 @@ class HealthBar {
                 this.actor.currentColor = this.actor.color
             }, 50)
         }
+    }    
+
+    update() {
+        this.position = p5.Vector.add(this.actor.position, createVector(0, -this.verticalOffset))
+        this.greenWidth = lerp(0, this.width-2*this.border, this.currentHP/this.maxHP)
     }
 
-    
+    draw() {
+        push()
+        noStroke()
+        fill(color(60, 60, 60, 150))
+        rect(this.position.x-this.width/2, this.position.y, this.width, this.height, 5)
+        fill(color(20, 200, 20, 150))
+        rect(this.position.x-(this.width/2 - this.border), this.position.y+this.border, this.greenWidth, this.height-2*this.border, 5)
+        pop()
+
+    }
 }

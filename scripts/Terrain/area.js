@@ -13,6 +13,7 @@ class Area {
         this.height = areaHeight;
         this.rotation = rotation; // the rotation in world coordinates of the box container
         this.color = areaColor;
+        this.currentColor = this.color
 
         this.adjacents = [];
 
@@ -23,7 +24,7 @@ class Area {
         push()
         translate(this.center.x, this.center.y)
         rotate(-this.rotation)
-        fill(this.color)
+        fill(this.currentColor)
         rectMode(CENTER)
         rect(0, 0, this.width, this.height)
         pop()

@@ -6,9 +6,11 @@ const CANVASOFFSET = 100;
 let alignSlider, cohesionSlider, separationSlider,avoidPlayerSlider, noiseSlider, speedSlider, forceSlider;
 let sliders = []
 
-let nest
+let activeNest
 let area
+let home
 let branch1
+let branch2
 let player
 let boids // flock containing all the boids in the game
 let enemies // flock containing all the nemies in the game
@@ -30,98 +32,16 @@ async function setup() {
     CANVASHEIGHT = windowHeight
     CANVAS = createCanvas(CANVASWIDTH, CANVASHEIGHT, WEBGL);
     CANVAS.style('display', 'block');
-
-    if (DEBUG) {
-        for (let i = 0; i < 3; i++) 
-            {
-            snakes.push(new snakeEnemy(300))
-            snakes[i].setup()
-       }
-       return
-    };
-
     createSliders()
 
-    home = new Area(0, 0, 800, 800, 0);
-    home.rotation = PI/4
-
-    nest = new Nest(home)
-
-    area = new Area(0, -650, 400, 800, 0) // initial container where all game object live
-    home.adjacents.push(area)
-    area.adjacents.push(home)
-    branch1 = area.createBranch(-PI/4, area.height)
-    branch2 = area.createBranch(PI/4, area.height )
-    branch1.adjacents.push(branch2)
-    branch2.adjacents.push(branch1)
-
-    boids = new Flock()
-    player = new Player(area)
-    enemies = new Flock()
-    items = new Flock()
-    itemManager = new Map()
-    for (let i = 0; i < 10; i++) {
-        items.addElement(home.spawnPickUp(random(-150, -250), random(-150, -250), color(random(0,255), random(0,255), random(0,255))), null)
-    }
-
-
-    for (let i = 0; i < 1; i++) {
-        new Boid(0, 0, boids, area, color(120, 255, 120))
-    }
+    gameManager.setup()
 }
 
 function draw() {
-    background(51)
-
-    if (DEBUG) {
-        for (let snake of snakes)
-        {snake.update()
-        snake.draw()}
-        return
-    }
-    
-    push()
-    translate(-player.position.x, -player.position.y) // shifts the "camera" so the player always stays at the center of the screen
-    background(51)
-
-    // environment
-    push()
-    noStroke()
-    home.draw()
-    nest.draw()
-    nest.update()
-    area.draw()
-    branch2.draw()
-    branch1.draw()
-    pop()
-
-    // player
-    player.update()
-    player.draw()
-
-    // enemies
-    for (let enemy of enemies.elements) {
-        enemy.update(boids)
-        enemy.draw()
-    }
-
-    for (let [key, value] of itemManager) {
-        value.position = key.position.copy()
-    }
-
-    for (let item of items.elements) {
-        item.draw()
-    }
-
-    for (let boid of boids.elements) {
-        boid.update(boids, enemies)
-        boid.draw()
-    }
-    pop()
-
     // DEBUGGING
-    displayMessage(debug, width/2 - 500, - height/2 + 200, 15, color(255, 80, 80))
+    gameManager.draw()
     displaySliderTitles()
+    displayMessage(debug, width/2 - 500, - height/2 + 200, 15, color(255, 80, 80))
 }
 
 
@@ -154,7 +74,6 @@ function createSliders() {
  * DEBUGGING: press middle mouse button to place a dummy, right button to place an enemy
  */
 function mousePressed(event) {
-    debug = event.button
     if (event.button === 0) return 
     else if (event.button === 1) // spawn an enemy if mouse is in the canvas
         new Enemy(enemies, createVector(mouseX - width/2 + player.position.x, mouseY - height/2 + player.position.y), 15, 1000, 30, color(255, 100, 100), true)

@@ -48,7 +48,10 @@ class Boid {
         // appearannce
         this.base = base
         this.height = height
-        this.colour = colour || color(random(0, 255), random(0, 255), random(0, 255)) // color of the boid, a random color is given if the color is not specified during intialization
+        this.size = height
+
+        this.color = colour || color(random(0, 255), random(0, 255), random(0, 255))
+        this.currentColor = this.color // color of the boid, a random color is given if the color is not specified during intialization
     }
 
     /**
@@ -133,7 +136,7 @@ class Boid {
      */
     draw() {
         push()
-        fill(this.colour)
+        fill(this.currentColor)
         let theta = this.velocity.heading() + PI / 2
         translate(this.position.x, this.position.y)
         rotate(theta)
@@ -321,8 +324,8 @@ class Boid {
 
     /**
      * Fight routine function:
-     * - ends the fight if the target is dead, or further that disengageRange
-     * - attacks the enemy if it is withing attackRange and attack cool
+     * - ends the fight if the target is dead, or further than disengageRange
+     * - attacks the enemy if it is within attackRange and attack cooldown is over
      */
     fightUpdate() {
         if (this.target.state === this.target.DEAD) // check if the target is dead
