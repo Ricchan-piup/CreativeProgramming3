@@ -1,5 +1,5 @@
 class Boid {
-    constructor(flock, initialArea, colour = null, base = 10, height = 20) {
+    constructor(initialPositionX = 0, initialPositionY = 0, flock, initialArea, colour = null, base = 10, height = 20) {
         // state machine
         this.WANDERING = 0
         this.FIGHTING = 1
@@ -24,7 +24,7 @@ class Boid {
         this.maxForce = 0;
 
         // position, velocity and acceleration
-        this.position = createVector(random(-CANVASWIDTH / 2 + CANVASOFFSET, CANVASWIDTH / 2 - CANVASOFFSET), random(-CANVASHEIGHT / 2 + CANVASOFFSET, CANVASHEIGHT / 2 - CANVASOFFSET))
+        this.position = createVector(initialPositionX, initialPositionY)
         this.velocity = createVector(0, 0)
         this.acceleration = createVector(0, 0)
 
@@ -43,13 +43,12 @@ class Boid {
         // references to other objects
         this.target = undefined
         this.projectiles = new Flock()
-        this.item = undefined;
+        this.canCollect = true;
 
         // appearannce
         this.base = base
         this.height = height
         this.colour = colour || color(random(0, 255), random(0, 255), random(0, 255)) // color of the boid, a random color is given if the color is not specified during intialization
-
     }
 
     /**
@@ -115,9 +114,10 @@ class Boid {
         for (let projectile of this.projectiles.elements) {
             projectile.update()
         }
+        this.pickupCollision()
     }
 
-        updateSliderValues() {
+    updateSliderValues() {
         // update values of factors based on sliders
         this.alignmentFactor = alignSlider.value()
         this.cohesionFactor = cohesionSlider.value()
@@ -132,8 +132,6 @@ class Boid {
      * display the boid
      */
     draw() {
-        if (this.item)
-            this.item.draw()
         push()
         fill(this.colour)
         let theta = this.velocity.heading() + PI / 2
@@ -431,6 +429,24 @@ class Boid {
                     this.area.push(adj)
             }
             this.area[0].containKinematicObject(this)
+        }
+    }
+
+    pickupCollision() {
+        if (!(this.canCollect)) return
+        for (let item of items.elements) {
+            if (itemManager.get(this) === item || item.held === false) continue
+
+            let distance = dist(item.position.x, item.position.y, this.position.x, this.position.y)
+            if (distance < item.size) {
+                this.canCollect = false;
+                item.held = false;
+                let previouslyHeld = itemManager.get(this)
+                if (previouslyHeld) previouslyHeld.held = true
+                itemManager.set(this, item)
+                setTimeout(() => this.canCollect = true, 1000)
+                return
+            }
         }
     }
 }

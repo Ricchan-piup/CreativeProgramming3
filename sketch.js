@@ -6,24 +6,26 @@ const CANVASOFFSET = 100;
 let alignSlider, cohesionSlider, separationSlider,avoidPlayerSlider, noiseSlider, speedSlider, forceSlider;
 let sliders = []
 
+let nest
 let area
 let branch1
 let player
-let boids
-let enemies
-let enemy
-let itemManager
+let boids // flock containing all the boids in the game
+let enemies // flock containing all the nemies in the game
+let enemy 
+let items
+let itemManager // flock containing all the items in the game
 
 let customFont
 let debug = ""
 
-const DEBUG = true;
+const DEBUG = false;
 let snakes = [];
 
 async function setup() {
     
     // initialize the canvas and load the font
-    // customFont = await loadFont('./assets/Roboto/static/Roboto-Regular.ttf');
+    customFont = await loadFont('./assets/Roboto/static/Roboto-Regular.ttf');
     CANVASWIDTH = windowWidth
     CANVASHEIGHT = windowHeight
     CANVAS = createCanvas(CANVASWIDTH, CANVASHEIGHT, WEBGL);
@@ -38,11 +40,13 @@ async function setup() {
        return
     };
 
-
     createSliders()
 
     home = new Area(0, 0, 800, 800, 0);
     home.rotation = PI/4
+
+    nest = new Nest(home)
+
     area = new Area(0, -650, 400, 800, 0) // initial container where all game object live
     home.adjacents.push(area)
     area.adjacents.push(home)
@@ -54,18 +58,22 @@ async function setup() {
     boids = new Flock()
     player = new Player(area)
     enemies = new Flock()
-    itemManager = new Flock()
-    itemManager.addElement(area.spawnPickUp(0, -height/2 + 100))
+    items = new Flock()
+    itemManager = new Map()
+    for (let i = 0; i < 10; i++) {
+        items.addElement(home.spawnPickUp(random(-150, -250), random(-150, -250), color(random(0,255), random(0,255), random(0,255))), null)
+    }
 
 
-    for (let i = 0; i < 25; i++) {
-        new Boid(boids, area, color(120, 255, 120))
+    for (let i = 0; i < 1; i++) {
+        new Boid(0, 0, boids, area, color(120, 255, 120))
     }
 }
 
 function draw() {
+    background(51)
+
     if (DEBUG) {
-        background(51)
         for (let snake of snakes)
         {snake.update()
         snake.draw()}
@@ -80,6 +88,8 @@ function draw() {
     push()
     noStroke()
     home.draw()
+    nest.draw()
+    nest.update()
     area.draw()
     branch2.draw()
     branch1.draw()
@@ -95,7 +105,11 @@ function draw() {
         enemy.draw()
     }
 
-    for (let item of itemManager.elements) {
+    for (let [key, value] of itemManager) {
+        value.position = key.position.copy()
+    }
+
+    for (let item of items.elements) {
         item.draw()
     }
 
@@ -112,13 +126,13 @@ function draw() {
 
 
 function createSliders() {
-    alignSlider = createSlider(0, 100, 20, 0.1)
+    alignSlider = createSlider(0, 100, 10, 0.1)
     cohesionSlider = createSlider(0, 100, 30, 0.1)
-    separationSlider = createSlider(0, 100, 30, 0.1)
+    separationSlider = createSlider(0, 100, 70, 0.1)
     avoidPlayerSlider = createSlider(0, 100, 50, 0.1)
     noiseSlider = createSlider(0, 30, 15, 0.1)
-    speedSlider = createSlider(0, 50, 10, 0.1)
-    forceSlider = createSlider(0, 1, 0.2, 0.01)
+    speedSlider = createSlider(0, 50, 20, 0.1)
+    forceSlider = createSlider(0, 1, 0.5, 0.01)
 
     sliders.push(alignSlider)
     sliders.push(cohesionSlider)

@@ -45,7 +45,6 @@ class snakePart {
         let steering = p5.Vector.sub(desiredVelocity, this.velocity)
 
         steering.limit(this.maxForce)
-
         return steering
     }
 
@@ -58,10 +57,6 @@ class snakePart {
         this.absolutePosition = p5.Vector.add(this.target.absolutePosition, difference.setMag(this.desiredDistanceFromTarget))
         this.position = createVector(this.absolutePosition.x, this.absolutePosition.y)
     }
-
-
-    
-
 
     keepInsideFrame() {
         let x = this.position.x + CANVASWIDTH/2

@@ -1,6 +1,6 @@
 /**
  * An area is basically a box container for the game objects.
- * It allows game objects to move within it, but not outside of it.
+ * An entity can not move outside of an area, it where is they live
  * Each game object always has an area where it belongs, it shouldn't be able to go outside of that's bounds.
  */
 
@@ -199,10 +199,10 @@ class Area {
      * @param {*} localPositionY 
      * @return the pickup spawned
      */
-    spawnPickUp(localPositionX, localPositionY) {
+    spawnPickUp(localPositionX, localPositionY, thisColor = color(255, 255, 0)) {
         if (abs(localPositionX) > this.width/2 || abs(localPositionY) > this.height > 2)
             console.log("object out of bound")
         let worldPosition = this.localToWorld(createVector(localPositionX, localPositionY));
-        return new PickUp(this, worldPosition, 20, color(255, 255, 0))
+        return new PickUp(this, worldPosition, 20, thisColor)
     }
 }
