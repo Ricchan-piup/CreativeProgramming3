@@ -35,7 +35,7 @@ class Nest extends Area {
    createBoid() {
       let initialPosition = this.localToWorld(createVector(random(-this.width/2, this.width/2), random(-this.height/2, this.heigh/2)))
 
-      new Boid(initialPosition.x, initialPosition.y, boids, area, color(120, 255, 120))
+      new Boid(initialPosition.x, initialPosition.y, boids, home, color(120, 255, 120))
    }
 
    die() {

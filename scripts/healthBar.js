@@ -34,13 +34,13 @@ class HealthBar {
         this.greenWidth = lerp(0, this.width-2*this.border, this.currentHP/this.maxHP)
     }
 
-    draw() {
+    draw(verticalOffset = 0) {
         push()
         noStroke()
         fill(color(60, 60, 60, 150))
-        rect(this.position.x-this.width/2, this.position.y, this.width, this.height, 5)
+        rect(this.position.x-this.width/2, this.position.y + verticalOffset, this.width, this.height, 5)
         fill(color(20, 200, 20, 150))
-        rect(this.position.x-(this.width/2 - this.border), this.position.y+this.border, this.greenWidth, this.height-2*this.border, 5)
+        rect(this.position.x-(this.width/2 - this.border), this.position.y+this.border + verticalOffset, this.greenWidth, this.height-2*this.border, 5)
         pop()
 
     }

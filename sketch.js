@@ -7,6 +7,7 @@ let alignSlider, cohesionSlider, separationSlider,avoidPlayerSlider, noiseSlider
 let sliders = []
 
 let activeNest
+let worldMap = []
 let area
 let home
 let branch1

@@ -44,15 +44,16 @@ class snakeEnemy {
         this.acceleration.add(this.wandering())
 
         this.velocity.add(this.acceleration)
-        this.velocity.setMag(this.maxSpeed*0.8)
+        this.velocity.setMag(this.maxSpeed)
         
         this.absolutePosition.add(this.velocity)
         this.noOffsetAbsolutePosition.add(this.velocity)
         // this.position.add(this.velocity)
 
         let perpendicularOffset = createVector(this.velocity.x, this.velocity.y).rotate(HALF_PI)
-        perpendicularOffset.mult(sin(millis()/100))
-        perpendicularOffset.mult(25)
+        // the ratio below should stay approximately the same for good effects: (100, 25) -> (200, 50) -> (400, 100) etc
+        perpendicularOffset.mult(sin(millis()/200)) 
+        perpendicularOffset.mult(50)
         // perpendicularOffset = 0 // Add this to stop the artificial wiggling
 
         this.absolutePosition = p5.Vector.add(this.noOffsetAbsolutePosition, perpendicularOffset)

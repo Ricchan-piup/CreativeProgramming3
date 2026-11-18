@@ -1,5 +1,5 @@
 class Boid {
-    constructor(initialPositionX = 0, initialPositionY = 0, flock, initialArea, colour = null, base = 10, height = 20) {
+    constructor(initialPositionX = 0, initialPositionY = 0, flock, initialArea = home, colour = null, base = 10, height = 20) {
         // state machine
         this.WANDERING = 0
         this.FIGHTING = 1
@@ -38,7 +38,6 @@ class Boid {
         this.attackRange = 75;
         this.attackSpeed = 1000;
         this.attackCooldown = 0;
-        this.hp = new HealthBar(this, 1)
 
         // references to other objects
         this.target = undefined
@@ -52,6 +51,8 @@ class Boid {
 
         this.color = colour || color(random(0, 255), random(0, 255), random(0, 255))
         this.currentColor = this.color // color of the boid, a random color is given if the color is not specified during intialization
+        this.hp = new HealthBar(this, 1, null, 30, null)
+
     }
 
     /**
@@ -139,6 +140,7 @@ class Boid {
         fill(this.currentColor)
         let theta = this.velocity.heading() + PI / 2
         translate(this.position.x, this.position.y)
+        this.hp.draw(-30,20)
         rotate(theta)
         triangle(0, - this.height / 2,
             - this.base / 2, this.height / 2,
