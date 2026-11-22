@@ -5,7 +5,7 @@ class PickUp{
         this.position = position;
         this.color = color;
         this.size = size;
-        this.held = true;
+        this.held = false;
     }
 
     draw() { 
@@ -17,6 +17,6 @@ class PickUp{
     }   
 
     consume() {
-        items.removeElement(this)
+        itemManager.itemList.removeElement(this)
     }    
 }

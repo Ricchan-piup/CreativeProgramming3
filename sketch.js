@@ -6,19 +6,14 @@ const CANVASOFFSET = 100;
 let alignSlider, cohesionSlider, separationSlider,avoidPlayerSlider, noiseSlider, speedSlider, forceSlider;
 let sliders = []
 
-// let gameManager
+
+let home
 let activeNest
 let worldMap = []
-let area
-let home
-let branch1
-let branch2
-let player
+let player 
 let boids // flock containing all the boids in the game
 let enemies // flock containing all the nemies in the game
-let enemy 
-let items
-let itemManager // flock containing all the items in the game
+let itemManager // manages all the items in the game
 
 let customFont
 let debug = ""
@@ -98,7 +93,7 @@ function displayMessage(message, x, y, size, color) {
 }
 
 /**
- * DEBUGGING: display the titles of the slider.
+ * display the titles of the slider.
  */
 function displaySliderTitles() {
     push()

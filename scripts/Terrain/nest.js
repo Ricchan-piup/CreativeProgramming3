@@ -15,17 +15,10 @@ class Nest extends Area {
 
    update() {
       this.hp.update()
-
       if (this.state === this.DEAD) return
-
-      for (let [key, value] of itemManager) {
-         if (this.testIsInside(value)) {
-            value.consume()
-            itemManager.delete(key)
-            this.createBoid()
-         }
+      itemManager.checkIsInsideNest(this)
       }
-   }
+
 
    draw() {
       super.draw()

@@ -421,16 +421,16 @@ class Boid {
      */
     pickupCollision() {
         if (!(this.canCollect)) return
-        for (let item of items.elements) {
-            if (itemManager.get(this) === item || item.held === false) continue
+        for (let item of itemManager.itemList.elements) {
+            if (itemManager.boidItemPairs.get(this) === item || item.held === true) continue
 
             let distance = dist(item.position.x, item.position.y, this.position.x, this.position.y)
             if (distance < item.size) {
                 this.canCollect = false;
-                item.held = false;
-                let previouslyHeld = itemManager.get(this)
-                if (previouslyHeld) previouslyHeld.held = true
-                itemManager.set(this, item)
+                item.held = true;
+                let previouslyHeld = itemManager.boidItemPairs.get(this)
+                if (previouslyHeld) previouslyHeld.held = false
+                itemManager.boidItemPairs.set(this, item)
                 setTimeout(() => this.canCollect = true, 1000)
                 return
             }

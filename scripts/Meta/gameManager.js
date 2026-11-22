@@ -11,6 +11,9 @@ class GameManager {
         this.dayTimer;
     }
 
+    /**
+     * Set up every game elements at the begining of the game
+     */
     setup() {
 
         if (DEBUG) {
@@ -20,77 +23,16 @@ class GameManager {
             }
             return
         };
-
         this.worldMapSetup()
-        boids = new Flock()
         player = new Player(home)
+        this.boidSetup()
+        this.itemSetup()
         enemies = new Flock()
-        items = new Flock()
-        itemManager = new Map()
-
-        this.spawnPickUps()
-
-        for (let i = 0; i < 180; i++) {
-            new Boid(0, 0, boids, home, color(120, 255, 120))
-        }
-
         this.EnterState(this.STATES.Day)
     }
-
-    draw() {
-        boids.updateDistances()
-
-        background(51)
-
-        if (DEBUG) {
-            for (let snake of snakes) {
-                snake.update()
-                snake.draw()
-            }
-            return
-        }
-
-        push()
-        translate(-player.position.x, -player.position.y) // shifts the "camera" so the player always stays at the center of the screen
-        background(51)
-
-        // environment
-        push()
-        noStroke()
-
-        for (let area of worldMap)
-            area.draw()
-        home.draw()
-        activeNest.draw()
-        activeNest.update()
-
-        pop()
-
-        // player
-        player.update()
-        player.draw()
-
-        // enemies
-        for (let enemy of enemies.elements) {
-            enemy.update(boids)
-            enemy.draw()
-        }
-
-        for (let [key, value] of itemManager) {
-            value.position = key.position.copy()
-        }
-
-        for (let item of items.elements) {
-            item.draw()
-        }
-
-        for (let boid of boids.elements) {
-            boid.update(boids, enemies)
-            boid.draw()
-        }
-        pop()
-    }
-
+    
+    /* Helper functions for setup */
+     
     worldMapSetup() {
         home = new Area(0, 0, 800, 800, 0);
         home.rotation = PI / 4
@@ -152,17 +94,79 @@ class GameManager {
         
     }
 
-    spawnPickUps() {
+    worldMapDraw() {
+        for (let area of worldMap)
+            area.draw()
+        home.draw()
+        activeNest.draw()
+        activeNest.update()
+    }
 
-        for (let i = 0; i < 30; i++) {
-            let randomArea = random(worldMap)
-            items.addElement(randomArea.spawnPickUp(random(-randomArea.width/2, randomArea.width/2), random(-randomArea.height/2, randomArea.height/2)))
+    boidSetup() {
+        boids = new Flock()
+        for (let i = 0; i < 180; i++) {
+            new Boid(0, 0, boids, home, color(120, 255, 120))
         }
     }
 
-    destroyItems() {
-
+    itemSetup() {
+        itemManager = new ItemManager()
+        itemManager.spawnPickUps(30)
     }
+
+    
+    /**
+     * Update and draw every game elements
+     */
+    draw() {
+        if (DEBUG) {
+            background(51)
+            for (let snake of snakes) {
+                snake.update()
+                snake.draw()
+            }
+            return
+        }
+        background(51)
+        push()
+        translate(-player.position.x, -player.position.y) // shifts the "camera" so the player always stays at the center of the screen
+
+        // draw the world
+        push()
+        noStroke() // deletes the strokes to give the impression of one connected area
+        this.worldMapDraw()
+        pop()
+
+        // player
+        player.update()
+        player.draw()
+
+        // enemies
+        for (let enemy of enemies.elements) {
+            enemy.update(boids)
+            enemy.draw()
+        }
+        
+        // items
+        for (let [boid, item] of itemManager.boidItemPairs) {
+            item.position = boid.position.copy()
+        }
+
+        for (let item of itemManager.itemList.elements) {
+            item.draw()
+        }
+
+        // boids
+        boids.updateDistances() // update the distances between each boid
+
+        for (let boid of boids.elements) {
+            boid.update(boids, enemies)
+            boid.draw()
+        }
+        pop()
+    }
+
+
 
     DayUpdate() {
 
@@ -181,10 +185,8 @@ class GameManager {
             case this.STATES.Day:
                 {
                     debug = "day";
-                    for (let item of items.elements) {
-                        item.consume()
-                    }
-                    this.spawnPickUps()
+                    itemManager.destroyAllItems()
+                    itemManager.spawnPickUps(30)
                     setTimeout(() => {
                         this.EnterState(this.STATES.Night)
                     }, this.dayDuration)
