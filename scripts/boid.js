@@ -53,35 +53,20 @@ class Boid {
         this.currentColor = this.color // color of the boid, a random color is given if the color is not specified during intialization
         this.hp = new HealthBar(this, 1, null, 30, null)
 
-        
+
     }
 
-    /**
-     * Updates the acceleration of the boid to make it adapt to the flock
-     */
-    flockingBehaviour(boidFlock) {
-        // the three components of flocking behaviour
-        let align = this.alignment(boidFlock.elements)
-        let cohesion = this.cohesion(boidFlock.elements)
-        let separate = this.separation(boidFlock.elements)
-        // multiply by the factors
-        align.mult(this.alignmentFactor)
-        cohesion.mult(this.cohesionFactor)
-        separate.mult(this.separationFactor)
-        // update acceleration
-        this.acceleration.add(align)
-        this.acceleration.add(cohesion)
-        this.acceleration.add(separate)
+    updateSliderValues() {
+        // update values of factors based on sliders
+        this.alignmentFactor = alignSlider.value()
+        this.cohesionFactor = cohesionSlider.value()
+        this.separationFactor = separationSlider.value()
+        this.avoidPlayerFactor = avoidPlayerSlider.value()
+        this.noiseFactor = noiseSlider.value()
+        this.maxSpeed = speedSlider.value()
+        this.maxForce = forceSlider.value()
     }
 
-    /**
-     * Update the acceleration of the boids to add some noise to the boid's movements
-     */
-    noise() {
-        let noise = this.wandering()
-        noise.mult(this.noiseFactor)
-        this.acceleration.add(noise)
-    }
 
     update(boidFlock, enemyFlock) {
         if (this.state === this.ATTACKING)
@@ -91,7 +76,7 @@ class Boid {
         this.acceleration.mult(0)
         this.attackCooldown -= deltaTime; // update cooldown for boid attack
 
-        this.flockingBehaviour2(boidFlock.elements)
+        this.flockingBehaviour(boidFlock.elements)
         this.noise()
 
         if (this.state === this.FIGHTING) {
@@ -122,17 +107,6 @@ class Boid {
         this.pickupCollision()
     }
 
-    updateSliderValues() {
-        // update values of factors based on sliders
-        this.alignmentFactor = alignSlider.value()
-        this.cohesionFactor = cohesionSlider.value()
-        this.separationFactor = separationSlider.value()
-        this.avoidPlayerFactor = avoidPlayerSlider.value()
-        this.noiseFactor = noiseSlider.value()
-        this.maxSpeed = speedSlider.value()
-        this.maxForce = forceSlider.value()
-    }
-
     /**
      * display the boid
      */
@@ -151,18 +125,26 @@ class Boid {
         }
     }
 
+    /**
+     * Return the squared distance between 2 boids: more efficient than dist
+     */
     getSquaredDistance(p1, p2) {
         return sq(p1.x - p2.x) + sq(p1.y - p2.y)
     }
 
-    // TODO: write doc
-    flockingBehaviour2(boidFlock) {
-        let alignment = createVector(0,0)
-        let cohesion = createVector(0,0)
-        let separation = createVector(0,0)
+    /**
+     * Alignment, cohesion and separation in one function to make the boid follow its flocking behaviour
+     * this.acceleration is updated inside the function
+     * 
+     * @param {*} boidFlock the flock that this boid belongs to
+     */
+    flockingBehaviour(boidFlock) {
+        let alignment = createVector(0, 0)
+        let cohesion = createVector(0, 0)
+        let separation = createVector(0, 0)
 
         let nearbyBoidsNumber = 0
-        let separationDistance = sq(2*this.base)
+        let separationDistance = sq(2 * this.base)
 
         for (let boid of boidFlock) {
             if (this === boid) continue
@@ -171,24 +153,27 @@ class Boid {
             let squaredDistance = this.index < boid.index ? boids.distances[this.index][boid.index] : boids.distances[boid.index][this.index] // it is more efficient to get the distances from the flock manager
             let squaredFieldOfViewRadius = sq(this.fieldOfViewRadius)
             // let dist = p5.Vector.dist(this.position, boid.position)
-            
+
+            // Alignment and cohesion
             if (squaredDistance < squaredFieldOfViewRadius) {
                 nearbyBoidsNumber++
                 alignment.add(boid.velocity)
                 cohesion.add(boid.position)
             }
 
+            // Separation
             if (squaredDistance < separationDistance) {
                 let repulsion = p5.Vector.sub(this.position, boid.position)
-                repulsion.mult(this.base/squaredDistance)
+                repulsion.mult(this.base / squaredDistance)
                 separation.add(repulsion)
 
             }
         }
         if (nearbyBoidsNumber === 0) return
 
-        // alignment.div(nearbyBoidsNumber)
+        // get the average position of the nearby boids
         cohesion.div(nearbyBoidsNumber)
+        // get the target position of cohesion
         cohesion.sub(this.position)
 
         // get the steering necessary to go in that direction
@@ -201,20 +186,259 @@ class Boid {
         cohesion.setMag(this.maxSpeed)
         separation.setMag(this.maxSpeed)
 
+        // limit the force
         alignment.limit(this.maxForce)
         cohesion.limit(this.maxForce)
         separation.limit(this.maxForce)
 
+        // multiply by each corresponding weight
         alignment.mult(this.alignmentFactor)
         cohesion.mult(this.cohesionFactor)
         separation.mult(this.separationFactor)
 
+        // update the acceleration
         this.acceleration.add(alignment)
         this.acceleration.add(cohesion)
         this.acceleration.add(separation)
     }
 
     /**
+    * Update the acceleration of the boids to add some noise to the boid's movements
+    */
+    noise() {
+        let noise = this.wandering()
+        noise.mult(this.noiseFactor)
+        this.acceleration.add(noise)
+    }
+
+    /**
+     * Compute and return a noise vector to be added to acceleration
+     * 
+     * @returns a vector that adds smooth noise to the boid movement
+     */
+    wandering() {
+        let angularAcceleration = random(-0.5, 0.5);
+        this.wanderingAngle += angularAcceleration
+        let direction = p5.Vector.setMag(this.velocity, 50)
+        // do something
+        let nextPosition = p5.Vector.add(this.position, direction);
+        let noise = createVector(10 * cos(this.wanderingAngle), 10 * sin(this.wanderingAngle))
+        let recalculatedNextPosition = p5.Vector.add(nextPosition, noise)
+
+        let desiredVelocity = p5.Vector.sub(recalculatedNextPosition, this.position).setMag(this.velocity.mag())
+        let steering = p5.Vector.sub(desiredVelocity, this.velocity)
+        steering.limit(this.maxForce)
+        // use the following to debug
+        // push()
+        // noFill()
+        // circle(nextPosition.x, nextPosition.y, 50)
+        // line(nextPosition.x, nextPosition.y, recalculatedNextPosition.x, recalculatedNextPosition.y)
+        // line(this.position.x, this.position.y, this.position.x+desiredVelocity.x, this.position.y+desiredVelocity.y)
+        // // circle(nextPosition.x , nextPosition.y, 10)
+        // pop()   
+        return steering
+
+    }
+
+        /**
+     * Keeps the boid bounded within the area it currently belongs to.
+     * When multiple areas overlap, they get desactivated so that the boid can go from one to another.
+     */
+    areaUpdate() {
+        if (this.area.length > 1) {
+            for (let i = 0; i < this.area.length; i++) {
+                if (!(this.area[i].testIsInside(this)))
+                    this.area.splice(i--, 1)
+                if (this.area.length < 2) break;
+            }
+
+        } else {
+            for (let adj of this.area[0].adjacents) {
+                if (adj.testIsInside(this))
+                    this.area.push(adj)
+            }
+            this.area[0].containKinematicObject(this)
+        }
+    }
+
+    /**
+     * @returns the vector that needs to be added to velocity to avoid the player at maxSpeed
+     */
+    avoidPlayer() {
+        let distance = p5.Vector.dist(this.position, player.position)
+        let fleePlayer = createVector(0, 0)
+        // boosts the boid's maxSpeed to flee from the player
+        if (distance < this.fieldOfViewRadius) {
+            this.playerBonusSpeed += 10 / distance
+            if (this.playerBonusSpeed > 30) {
+                this.playerBonusSpeed = 30
+            }
+            // more control
+            // this.playerBonusSpeed += 2 // divide fieldOfViewRadius by two in that case
+        }
+        else {
+            this.playerBonusSpeed > 0 ? this.playerBonusSpeed *= 0.9 : this.playerBonusSpeed = 0
+            return fleePlayer
+        }
+        fleePlayer = p5.Vector.sub(this.position, player.position)
+        fleePlayer.setMag(this.maxSpeed + this.playerBonusSpeed)
+        fleePlayer.sub(this.velocity)
+        fleePlayer.limit(this.maxForce * 2) // this is a pretty random value but it works well for now
+        return fleePlayer
+        // this.acceleration.mult(this.playerBonusSpeed)
+    }
+
+    /**
+     * Engage a fight with the closest enemy if it is within attackRange
+     * It effectively switches the state of the boids to FIHTING if an enemy becomes close enough to attack
+     * 
+     * @param {*} enemyFlock the enemy flock against which this function is attempted
+     */
+    tryEnteringFight(enemyFlock) {
+        if (enemyFlock.elements.length === 0) return;
+        let closestEnemy = enemyFlock.elements[0]
+        // get closestBoid
+        let distance = p5.Vector.dist(this.position, closestEnemy.position)
+        for (let enemy of enemyFlock.elements) {
+            if (enemy.state === enemy.DEAD) return
+            let candidateDistance = p5.Vector.dist(this.position, enemy.position)
+            if (candidateDistance < distance) {
+                closestEnemy = enemy
+                distance = candidateDistance
+            }
+        }
+        if (distance < this.attackRange + closestEnemy.size / 2) {
+            this.target = closestEnemy
+            this.enterState(this.FIGHTING)
+        }
+    }
+
+    /**
+     * Fight routine function:
+     * - ends the fight if the target is dead, or further than disengageRange
+     * - attacks the enemy if it is within attackRange and attack cooldown is over
+     */
+    fightUpdate() {
+        if (this.target.state === this.target.DEAD) // check if the target is dead
+            this.enterState(this.WANDERING)
+        let boidToEnemyVector = p5.Vector.sub(this.target.position, this.position)
+        let dist = boidToEnemyVector.mag()
+        if (dist > 2 * this.disengageRange + this.target.size / 2)
+            this.enterState(this.WANDERING)
+        this.tryAttackingTarget()
+        this.positionAgainstTarget()
+    }
+
+    /**
+     * Helper function used in @fightUpdate to attack a nearby enemy if it is close enough
+     */
+        tryAttackingTarget() {
+        this.attackCooldown -= deltaTime
+        if (!this.target) return
+        let distance = p5.Vector.dist(this.position, this.target.position)
+        if (distance < this.attackRange + this.target.size / 2 && this.attackCooldown < 0) {
+            this.enterState(this.ATTACKING)
+        }
+    }
+
+
+    /**
+     * Helper function to keep the boid positionned as far from the enemy as possible while staying in range of attack
+     */
+    positionAgainstTarget() {
+        let steering = p5.Vector.sub(this.target.position, this.position)
+        let distance = steering.mag()
+        steering.setMag(this.maxSpeed)
+        if (distance < this.attackRange) {
+            steering.mult(-1)
+        }
+        steering.sub(this.velocity)
+        steering.limit(this.maxForce)
+        steering.mult((this.alignmentFactor + this.cohesionFactor + this.separationFactor + this.noiseFactor) * 1.5)
+        this.acceleration.add(steering)
+    }
+
+    /** TODO: use for some special boid
+     * Make the boid rotate around the enemy it is targeting
+     */
+    rotateAround() {
+        let dir = p5.Vector.sub(this.target.position, this.position);
+        let distance = dir.mag();
+        let gravitation = createVector(0, 0)
+        dir.setMag(this.maxSpeed)
+        gravitation = p5.Vector.rotate(dir, HALF_PI) // IDEA: make the rotation direction random, i don't know how it would 
+        // the following is more satisfying
+        // the following is cleaner but less satisfying
+        // let centripetal;
+        // let centrifugeal;
+        // centripetal = p5.Vector.mult(dir, distance/this.attackingRange)
+        // centrifugeal = p5.Vector.mult(dir, -2*this.attackingRange/distance)
+        // this.acceleration.add((dir.add(centripetal)));
+        // this.acceleration.add((dir.add(centrifugeal)));
+        if (distance < this.attackRange) {
+            dir.mult(-this.attackRange / distance) // dividing and multiplying by this.attackingRange makes the movement smoother because the acceleration goes from > 1 to < 1 when distance reaches attackingRange
+        } else {
+            dir.mult(distance / this.attackRange)
+        }
+        this.acceleration.add((dir.add(gravitation)));
+    }
+
+    /**
+     * This is used when the boid goes into a new state, to make sure everything is handled properly
+     */
+    enterState(state) {
+        this.state = state
+        if (state === this.FIGHTING) {
+        } else if (state === this.ATTACKING) {
+            // TODO: play animation
+            this.attackCooldown = this.attackSpeed + 200
+            setTimeout(() => {
+                new Projectile(this, this.target)
+                this.enterState(this.FIGHTING)
+            }, 200)
+
+            // setTimeout usually execute the passed function in the global scope, so the this keyword becomes window
+            // using .bind(this) makes it execute the function in the scope specified as the parameter (this in this case)
+            // another method is to use an arrow function. () => {}
+            // setTimeout(this.enterState.bind(this), this.attackTime, this.CHASING) 
+            // setTimeout(() => { 
+            //     this.enterState(this.FIGHTING);
+            //     this.velocity.mult(-1)
+            //  }, this.attackTime)
+        } else if (state === this.WANDERING) {
+        }
+    }
+
+    /**
+     * Remove the boid from its flock, effectively making it disappear from the game and force th garbage collector to collect it
+     */
+    die() {
+        this.flock.removeElement(this)
+    }
+
+    /**
+     * Check whether there was a collision with a pickup. Upon collision, the pickup is picked up by the boid if it isn't already holding an item
+     */
+    pickupCollision() {
+        if (!(this.canCollect)) return
+        for (let item of items.elements) {
+            if (itemManager.get(this) === item || item.held === false) continue
+
+            let distance = dist(item.position.x, item.position.y, this.position.x, this.position.y)
+            if (distance < item.size) {
+                this.canCollect = false;
+                item.held = false;
+                let previouslyHeld = itemManager.get(this)
+                if (previouslyHeld) previouslyHeld.held = true
+                itemManager.set(this, item)
+                setTimeout(() => this.canCollect = true, 1000)
+                return
+            }
+        }
+    }
+
+
+        /**
      * Compute and return the alignment vector with the flock (how much the boid match each other's velocity)
      *
      * @param {*} boidFlock the flock on which the alignment factor is to be computed 
@@ -277,6 +501,7 @@ class Boid {
 
         return steering
     }
+    
     /**
      * Compute and return the separation vector with the flock (how much the boids avoid each other)
      *
@@ -304,217 +529,5 @@ class Boid {
         steering.setMag(this.maxSpeed) // go in that direction at maxSpeed
         steering.limit(this.maxForce)
         return steering
-    }
-
-    /**
-     * Compute and return a noise vector to be added to acceleration
-     * 
-     * @returns a vector that adds smooth noise to the boid movement
-     */
-    wandering() {
-        let angularAcceleration = random(-0.5, 0.5);
-        this.wanderingAngle += angularAcceleration
-        let direction = p5.Vector.setMag(this.velocity, 50)
-        // do something
-        let nextPosition = p5.Vector.add(this.position, direction);
-        let noise = createVector(10 * cos(this.wanderingAngle), 10 * sin(this.wanderingAngle))
-        let recalculatedNextPosition = p5.Vector.add(nextPosition, noise)
-
-        let desiredVelocity = p5.Vector.sub(recalculatedNextPosition, this.position).setMag(this.velocity.mag())
-        let steering = p5.Vector.sub(desiredVelocity, this.velocity)
-        steering.limit(this.maxForce)
-        // use the following to debug
-        // push()
-        // noFill()
-        // circle(nextPosition.x, nextPosition.y, 50)
-        // line(nextPosition.x, nextPosition.y, recalculatedNextPosition.x, recalculatedNextPosition.y)
-        // line(this.position.x, this.position.y, this.position.x+desiredVelocity.x, this.position.y+desiredVelocity.y)
-        // // circle(nextPosition.x , nextPosition.y, 10)
-        // pop()   
-        return steering
-
-    }
-
-    /**
-     * 
-     * @returns the vector that needs to be added to velocity to avoid the player at maxSpeed
-     */
-    avoidPlayer() {
-        let distance = p5.Vector.dist(this.position, player.position)
-        let fleePlayer = createVector(0, 0)
-        // boosts the boid's maxSpeed to flee from the player
-        if (distance < this.fieldOfViewRadius) {
-            this.playerBonusSpeed += 10 / distance
-            if (this.playerBonusSpeed > 30) {
-                this.playerBonusSpeed = 30
-            }
-            // more control
-            // this.playerBonusSpeed += 2 // divide fieldOfViewRadius by two in that case
-        }
-        else {
-            this.playerBonusSpeed > 0 ? this.playerBonusSpeed *= 0.9 : this.playerBonusSpeed = 0
-            return fleePlayer
-        }
-        fleePlayer = p5.Vector.sub(this.position, player.position)
-        fleePlayer.setMag(this.maxSpeed + this.playerBonusSpeed)
-        fleePlayer.sub(this.velocity)
-        fleePlayer.limit(this.maxForce * 2) // this is a pretty random value but it works well for now
-        return fleePlayer
-        // this.acceleration.mult(this.playerBonusSpeed)
-    }
-
-    /**
-     * Engage a fight with the closest enemy if it is within attackRange
-     * 
-     * @param {*} enemyFlock the enemy flock against which this function is attempted
-     */
-    tryEnteringFight(enemyFlock) {
-        if (enemyFlock.elements.length === 0) return;
-        let closestEnemy = enemyFlock.elements[0]
-        // get closestBoid
-        let distance = p5.Vector.dist(this.position, closestEnemy.position)
-        for (let enemy of enemyFlock.elements) {
-            if (enemy.state === enemy.DEAD) return
-            let candidateDistance = p5.Vector.dist(this.position, enemy.position)
-            if (candidateDistance < distance) {
-                closestEnemy = enemy
-                distance = candidateDistance
-            }
-        }
-        if (distance < this.attackRange + closestEnemy.size / 2) {
-            this.target = closestEnemy
-            this.enterState(this.FIGHTING)
-        }
-    }
-
-    /**
-     * Fight routine function:
-     * - ends the fight if the target is dead, or further than disengageRange
-     * - attacks the enemy if it is within attackRange and attack cooldown is over
-     */
-    fightUpdate() {
-        if (this.target.state === this.target.DEAD) // check if the target is dead
-            this.enterState(this.WANDERING)
-        let boidToEnemyVector = p5.Vector.sub(this.target.position, this.position)
-        let dist = boidToEnemyVector.mag()
-        if (dist > 2 * this.disengageRange + this.target.size / 2)
-            this.enterState(this.WANDERING)
-        this.tryAttackingTarget()
-        this.positionAgainstTarget()
-    }
-
-    tryAttackingTarget() {
-        this.attackCooldown -= deltaTime
-        if (!this.target) return
-        let distance = p5.Vector.dist(this.position, this.target.position)
-        if (distance < this.attackRange + this.target.size / 2 && this.attackCooldown < 0) {
-            this.enterState(this.ATTACKING)
-        }
-    }
-
-    positionAgainstTarget() {
-        let steering = p5.Vector.sub(this.target.position, this.position)
-        let distance = steering.mag()
-        steering.setMag(this.maxSpeed)
-        if (distance < this.attackRange) {
-            steering.mult(-1)
-        } 
-        steering.sub(this.velocity)
-        steering.limit(this.maxForce)
-        steering.mult((this.alignmentFactor + this.cohesionFactor + this.separationFactor + this.noiseFactor)*1.5)
-        this.acceleration.add(steering)
-    }
-
-    // TODO: Check if this is safe to delete
-    // Not using right, it makes the boids rotate around their target and very hard to kill
-    // I could also draw a path around the enemy and make the boid follow it... It would probably be way easier
-    rotateAround() {
-        let dir = p5.Vector.sub(this.target.position, this.position);
-        let distance = dir.mag();
-        let gravitation = createVector(0, 0)
-        dir.setMag(this.maxSpeed)
-        gravitation = p5.Vector.rotate(dir, HALF_PI) // IDEA: make the rotation direction random, i don't know how it would 
-        // the following is more satisfying
-        // the following is cleaner but less satisfying
-        // let centripetal;
-        // let centrifugeal;
-        // centripetal = p5.Vector.mult(dir, distance/this.attackingRange)
-        // centrifugeal = p5.Vector.mult(dir, -2*this.attackingRange/distance)
-        // this.acceleration.add((dir.add(centripetal)));
-        // this.acceleration.add((dir.add(centrifugeal)));
-        if (distance < this.attackRange) {
-            dir.mult(-this.attackRange / distance) // dividing and multiplying by this.attackingRange makes the movement smoother because the acceleration goes from > 1 to < 1 when distance reaches attackingRange
-        } else {
-            dir.mult(distance / this.attackRange)
-        }
-        this.acceleration.add((dir.add(gravitation)));
-    }
-
-    // TODO: Check whether this is useful
-    enterState(state) {
-        this.state = state
-        if (state === this.FIGHTING) {
-        } else if (state === this.ATTACKING) {
-            // TODO: play animation
-            this.attackCooldown = this.attackSpeed + 200
-            setTimeout(() => {
-                new Projectile(this, this.target)
-                this.enterState(this.FIGHTING)
-            }, 200)
-
-            // setTimeout usually execute the passed function in the global scope, so the this keyword becomes window
-            // using .bind(this) makes it execute the function in the scope specified as the parameter (this in this case)
-            // another method is to use an arrow function. () => {}
-            // setTimeout(this.enterState.bind(this), this.attackTime, this.CHASING) 
-            // setTimeout(() => { 
-            //     this.enterState(this.FIGHTING);
-            //     this.velocity.mult(-1)
-            //  }, this.attackTime)
-        } else if (state === this.WANDERING) {
-        }
-    }
-
-    // use when a boid is killed by an enemy
-    die() {
-        this.flock.removeElement(this)
-    }
-
-    /**
-     * Keeps the boid bounded within the area it currently belongs to.
-     * When multiple areas overlap, they get desactivated so that the boid can go from one to another.
-     */
-    areaUpdate() {
-        if (this.area.length > 1) {
-            for (let i = 0; i < this.area.length; i++) {
-                if (!(this.area[i].testIsInside(this)))
-                    this.area.splice(i--, 1)
-                    if (this.area.length < 2) break;
-            }
-
-        } else {
-            for (let adj of this.area[0].adjacents) {
-                if (adj.testIsInside(this))
-                    this.area.push(adj)
-            }
-            this.area[0].containKinematicObject(this)
-        }
-    }
-
-    pickupCollision() {
-        if (!(this.canCollect)) return
-        for (let item of items.elements) {
-            if (itemManager.get(this) === item || item.held === false) continue
-
-            let distance = dist(item.position.x, item.position.y, this.position.x, this.position.y)
-            if (distance < item.size) {
-                this.canCollect = false;
-                item.held = false;
-                let previouslyHeld = itemManager.get(this)
-                if (previouslyHeld) previouslyHeld.held = true
-                itemManager.set(this, item)
-                setTimeout(() => this.canCollect = true, 1000)
-                return
-            }
-        }
     }
 }
