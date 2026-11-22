@@ -1,129 +1,169 @@
 var CANVAS;
 var CANVASWIDTH;
 var CANVASHEIGHT;
-const CANVASOFFSET = 100;
 
-let alignSlider, cohesionSlider, separationSlider,avoidPlayerSlider, noiseSlider, speedSlider, forceSlider;
-let sliders = []
+let alignSlider,
+  cohesionSlider,
+  separationSlider,
+  avoidPlayerSlider,
+  noiseSlider,
+  speedSlider,
+  forceSlider;
+let sliders = [];
 
+/* The main elements of the game */
+let home; // the base that the boids need to defend
+let activeNest; // the nest of the boids inside their home
+let worldMap = []; // list of areas where the boids can move
+let player; //
+let boids; // flock containing all the boids in the game
+let enemies; // flock containing all the nemies in the game
+let itemManager; // manages all the items in the game
 
-let home
-let activeNest
-let worldMap = []
-let player 
-let boids // flock containing all the boids in the game
-let enemies // flock containing all the nemies in the game
-let itemManager // manages all the items in the game
-
-let customFont
-let debug = ""
+let customFont;
+let debug = "";
 
 const DEBUG = false;
 let snakes = [];
 
 async function setup() {
-    
-    // initialize the canvas and load the font
-    customFont = await loadFont('./assets/Roboto/static/Roboto-Regular.ttf');
-    CANVASWIDTH = windowWidth
-    CANVASHEIGHT = windowHeight
-    CANVAS = createCanvas(CANVASWIDTH, CANVASHEIGHT, WEBGL);
-    CANVAS.style('display', 'block');
-    createSliders()
+  // initialize the canvas and load the font
+  customFont = await loadFont("./assets/Roboto/static/Roboto-Regular.ttf");
+  CANVASWIDTH = windowWidth;
+  CANVASHEIGHT = windowHeight;
+  CANVAS = createCanvas(CANVASWIDTH, CANVASHEIGHT, WEBGL);
+  CANVAS.style("display", "block");
+  createSliders();
 
-    gameManager = new GameManager()
-    gameManager.setup()
+  gameManager = new GameManager();
+  gameManager.setup();
 }
 
 function draw() {
-    // DEBUGGING
-    gameManager.draw()
-    displaySliderTitles()
-    displayMessage(debug, width/2 - 500, - height/2 + 200, 15, color(255, 80, 80))
+  // DEBUGGING
+  gameManager.draw();
+  displaySliderTitles();
+  displayMessage(
+    debug,
+    width / 2 - 500,
+    -height / 2 + 200,
+    15,
+    color(255, 80, 80),
+  );
 }
 
-
 function createSliders() {
-    alignSlider = createSlider(0, 100, 10, 0.1)
-    cohesionSlider = createSlider(0, 100, 30, 0.1)
-    separationSlider = createSlider(0, 100, 70, 0.1)
-    avoidPlayerSlider = createSlider(0, 100, 50, 0.1)
-    noiseSlider = createSlider(0, 30, 15, 0.1)
-    speedSlider = createSlider(0, 50, 20, 0.1)
-    forceSlider = createSlider(0, 1, 0.5, 0.01)
+  alignSlider = createSlider(0, 100, 10, 0.1);
+  cohesionSlider = createSlider(0, 100, 30, 0.1);
+  separationSlider = createSlider(0, 100, 70, 0.1);
+  avoidPlayerSlider = createSlider(0, 100, 50, 0.1);
+  noiseSlider = createSlider(0, 30, 15, 0.1);
+  speedSlider = createSlider(0, 50, 20, 0.1);
+  forceSlider = createSlider(0, 1, 0.5, 0.01);
 
-    sliders.push(alignSlider)
-    sliders.push(cohesionSlider)
-    sliders.push(separationSlider)
-    sliders.push(avoidPlayerSlider)
-    sliders.push(noiseSlider)
-    sliders.push(speedSlider)
-    sliders.push(forceSlider)
+  sliders.push(alignSlider);
+  sliders.push(cohesionSlider);
+  sliders.push(separationSlider);
+  sliders.push(avoidPlayerSlider);
+  sliders.push(noiseSlider);
+  sliders.push(speedSlider);
+  sliders.push(forceSlider);
 
-    let increment = 50
+  let increment = 50;
 
-    for (let slider of sliders) {
-        slider.position(50, increment)
-        increment += 30
-    }
+  for (let slider of sliders) {
+    slider.position(50, increment);
+    increment += 30;
+  }
 }
 
 /**
  * DEBUGGING: press middle mouse button to place a dummy, right button to place an enemy
  */
 function mousePressed(event) {
-    if (event.button === 0) return 
-    else if (event.button === 1) // spawn an enemy if mouse is in the canvas
-        new Enemy(enemies, createVector(mouseX - width/2 + player.position.x, mouseY - height/2 + player.position.y), 15, 1000, 30, color(255, 100, 100), true)
-    else {
-        new Enemy(enemies, createVector(mouseX - width/2 + player.position.x, mouseY - height/2 + player.position.y), 15, 50, 30, color(255, 100, 100), false)
-    }
+  if (event.button === 0) return;
+  else if (event.button === 1)
+    // spawn an enemy if mouse is in the canvas
+    new Enemy(
+      enemies,
+      createVector(
+        mouseX - width / 2 + player.position.x,
+        mouseY - height / 2 + player.position.y,
+      ),
+      15,
+      1000,
+      30,
+      color(255, 100, 100),
+      true,
+    );
+  else {
+    new Enemy(
+      enemies,
+      createVector(
+        mouseX - width / 2 + player.position.x,
+        mouseY - height / 2 + player.position.y,
+      ),
+      15,
+      50,
+      30,
+      color(255, 100, 100),
+      false,
+    );
+  }
 }
 
 /**
  * Use this to display messages for debugging.
  */
 function displayMessage(message, x, y, size, color) {
-    push()
-    fill(color)
-    textSize(size);
-    textFont(customFont);
-    text(message, x, y);
-    pop()
+  push();
+  fill(color);
+  textSize(size);
+  textFont(customFont);
+  text(message, x, y);
+  pop();
 }
 
 /**
  * display the titles of the slider.
  */
 function displaySliderTitles() {
-    push()
-    fill(color(8, 8, 8, 90))
-    rect(16 - width/2, 16 - height/2, 340, 250, 30)
-    pop()
-    let messages = ["alignment", "cohesion", "separation", "avoidPlayer", "noise", "speed", "maxForce"]
-    for (let i = 0; i < sliders.length; i++) {
-        let s = sliders[i];
-        let x = s.elt.getBoundingClientRect().right - windowWidth/2 + 10;
-        let y = s.elt.getBoundingClientRect().bottom - windowHeight/2 - 2;
-        push()
-        displayMessage(messages[i], x, y, 25, color(233, 233, 233))
-    }
-} 
+  push();
+  fill(color(8, 8, 8, 90));
+  rect(16 - width / 2, 16 - height / 2, 340, 250, 30);
+  pop();
+  let messages = [
+    "alignment",
+    "cohesion",
+    "separation",
+    "avoidPlayer",
+    "noise",
+    "speed",
+    "maxForce",
+  ];
+  for (let i = 0; i < sliders.length; i++) {
+    let s = sliders[i];
+    let x = s.elt.getBoundingClientRect().right - windowWidth / 2 + 10;
+    let y = s.elt.getBoundingClientRect().bottom - windowHeight / 2 - 2;
+    push();
+    displayMessage(messages[i], x, y, 25, color(233, 233, 233));
+  }
+}
 
 function windowResized() {
-    resizeCanvas(windowWidth, windowHeight)
-    CANVASWIDTH = windowWidth
-    CANVASHEIGHT = windowHeight 
-    var x = (windowWidth - width) / 2;
-    var y = (windowHeight - height) / 2;
-    CANVAS.position(x, y);
-    CANVAS.style('display', 'block')
+  resizeCanvas(windowWidth, windowHeight);
+  CANVASWIDTH = windowWidth;
+  CANVASHEIGHT = windowHeight;
+  var x = (windowWidth - width) / 2;
+  var y = (windowHeight - height) / 2;
+  CANVAS.position(x, y);
+  CANVAS.style("display", "block");
 
-    let increment
-    for (let slider of sliders) {
-    slider.position(30, increment)
-    increment += 30
-    }
+  let increment;
+  for (let slider of sliders) {
+    slider.position(30, increment);
+    increment += 30;
+  }
 }
 
 function centerCanvas() {

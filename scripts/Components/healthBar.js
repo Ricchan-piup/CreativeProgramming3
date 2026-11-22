@@ -1,55 +1,79 @@
 class HealthBar {
+  constructor(
+    actor,
+    maxHP,
+    verticalOffset = null,
+    width = null,
+    height = null,
+    border = null,
+  ) {
+    this.actor = actor;
+    this.maxHP = maxHP;
+    this.currentHP = maxHP;
 
-    constructor(actor, maxHP, verticalOffset = null, width = null, height = null, border = null) {
-        this.actor = actor
-        this.maxHP = maxHP
-        this.currentHP = maxHP
+    this.position = createVector(0, 0);
 
-        this.position = createVector(0,0)
+    this.verticalOffset =
+      verticalOffset === null ? this.actor.size + 20 : verticalOffset;
+    this.width = width === null ? actor.size * 2 + 50 : width;
+    this.height = height === null ? 12 : height;
+    this.border = border === null ? 3 : border;
 
-        this.verticalOffset = verticalOffset === null ? this.actor.size + 20 : verticalOffset;
-        this.width = width === null ? actor.size*2+50 : width;
-        this.height = height === null ? 12 : height;
-        this.border = border === null ? 3 : border
+    this.greenWidth = this.width - 2 * this.border;
+  }
 
-        this.greenWidth = this.width-2*this.border;
+  takeDamage(damage) {
+    this.currentHP -= damage;
+    this.actor.damaged = true;
+
+    if (this.currentHP <= 0) {
+      this.actor.die();
+    } else {
+      this.actor.currentColor = color(255, 255, 255);
+      setTimeout(() => {
+        this.actor.currentColor = this.actor.color;
+      }, 50);
     }
+  }
 
-    takeDamage(damage) {
-        this.currentHP -= damage
-        this.actor.damaged = true
+  update() {
+    this.position = p5.Vector.add(
+      this.actor.position,
+      createVector(0, -this.verticalOffset),
+    );
+    this.greenWidth = lerp(
+      0,
+      this.width - 2 * this.border,
+      this.currentHP / this.maxHP,
+    );
+  }
 
-        if (this.currentHP <= 0) {
-            this.actor.die()
-        } else {
-            this.actor.currentColor = color(255,255,255)
-            setTimeout(() => {
-                this.actor.currentColor = this.actor.color
-            }, 50)
-        }
-    }    
+  draw(verticalOffset = 0) {
+    push();
+    noStroke();
+    fill(color(60, 60, 60, 150));
+    rect(
+      this.position.x - this.width / 2,
+      this.position.y + verticalOffset,
+      this.width,
+      this.height,
+      5,
+    );
+    fill(color(20, 200, 20, 150));
+    rect(
+      this.position.x - (this.width / 2 - this.border),
+      this.position.y + this.border + verticalOffset,
+      this.greenWidth,
+      this.height - 2 * this.border,
+      5,
+    );
+    pop();
 
-    update() {
-        this.position = p5.Vector.add(this.actor.position, createVector(0, -this.verticalOffset))
-        this.greenWidth = lerp(0, this.width-2*this.border, this.currentHP/this.maxHP)
-    }
-
-    draw(verticalOffset = 0) {
-        push()
-        noStroke()
-        fill(color(60, 60, 60, 150))
-        rect(this.position.x-this.width/2, this.position.y + verticalOffset, this.width, this.height, 5)
-        fill(color(20, 200, 20, 150))
-        rect(this.position.x-(this.width/2 - this.border), this.position.y+this.border + verticalOffset, this.greenWidth, this.height-2*this.border, 5)
-        pop()
-
-        // noStroke()
-        // fill(color(60, 60, 60, 150))
-        // rect(-this.width/2, verticalOffset, this.width, this.height, 5)
-        // fill(color(20, 200, 20, 150))
-        // rect(-(this.width/2 - this.border), this.border + verticalOffset, this.greenWidth, this.height-2*this.border, 5)
-        // stroke(color(0, 0, 0))
-
-
-    }
+    // noStroke()
+    // fill(color(60, 60, 60, 150))
+    // rect(-this.width/2, verticalOffset, this.width, this.height, 5)
+    // fill(color(20, 200, 20, 150))
+    // rect(-(this.width/2 - this.border), this.border + verticalOffset, this.greenWidth, this.height-2*this.border, 5)
+    // stroke(color(0, 0, 0))
+  }
 }
