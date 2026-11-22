@@ -43,5 +43,13 @@ class HealthBar {
         rect(this.position.x-(this.width/2 - this.border), this.position.y+this.border + verticalOffset, this.greenWidth, this.height-2*this.border, 5)
         pop()
 
+        // noStroke()
+        // fill(color(60, 60, 60, 150))
+        // rect(-this.width/2, verticalOffset, this.width, this.height, 5)
+        // fill(color(20, 200, 20, 150))
+        // rect(-(this.width/2 - this.border), this.border + verticalOffset, this.greenWidth, this.height-2*this.border, 5)
+        // stroke(color(0, 0, 0))
+
+
     }
 }

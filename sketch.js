@@ -6,6 +6,7 @@ const CANVASOFFSET = 100;
 let alignSlider, cohesionSlider, separationSlider,avoidPlayerSlider, noiseSlider, speedSlider, forceSlider;
 let sliders = []
 
+// let gameManager
 let activeNest
 let worldMap = []
 let area
@@ -35,6 +36,7 @@ async function setup() {
     CANVAS.style('display', 'block');
     createSliders()
 
+    gameManager = new GameManager()
     gameManager.setup()
 }
 

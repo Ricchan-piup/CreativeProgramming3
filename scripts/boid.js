@@ -33,7 +33,7 @@ class Boid {
         this.playerBonusSpeed = 0; // this is used to increase the velocity of the boid when the player gets to close / alternatively distance between boids and player can also be used but this gives a smoother acceleration
         this.boundariesBonusSpeed = 1; // this is used to bring back boids inside the boundaries when they go off bound
         this.wanderingAngle = 0 // used in wandering()
-        this.fieldOfViewRadius = 100 // for now the boids can see all around them for simplicity
+        this.fieldOfViewRadius = 150 // for now the boids can see all around them for simplicity
         this.disengageRange = 200; // the target is the closest enemy to the boid
         this.attackRange = 75;
         this.attackSpeed = 1000;
@@ -53,6 +53,7 @@ class Boid {
         this.currentColor = this.color // color of the boid, a random color is given if the color is not specified during intialization
         this.hp = new HealthBar(this, 1, null, 30, null)
 
+        
     }
 
     /**
@@ -90,7 +91,7 @@ class Boid {
         this.acceleration.mult(0)
         this.attackCooldown -= deltaTime; // update cooldown for boid attack
 
-        this.flockingBehaviour(boidFlock)
+        this.flockingBehaviour2(boidFlock.elements)
         this.noise()
 
         if (this.state === this.FIGHTING) {
@@ -137,11 +138,10 @@ class Boid {
      */
     draw() {
         push()
-        fill(this.currentColor)
-        let theta = this.velocity.heading() + PI / 2
         translate(this.position.x, this.position.y)
-        this.hp.draw(-30,20)
+        let theta = this.velocity.heading() + PI / 2
         rotate(theta)
+        fill(this.currentColor)
         triangle(0, - this.height / 2,
             - this.base / 2, this.height / 2,
             this.base / 2, this.height / 2)
@@ -149,6 +149,69 @@ class Boid {
         for (let projectile of this.projectiles.elements) {
             projectile.draw()
         }
+    }
+
+    getSquaredDistance(p1, p2) {
+        return sq(p1.x - p2.x) + sq(p1.y - p2.y)
+    }
+
+    // TODO: write doc
+    flockingBehaviour2(boidFlock) {
+        let alignment = createVector(0,0)
+        let cohesion = createVector(0,0)
+        let separation = createVector(0,0)
+
+        let nearbyBoidsNumber = 0
+        let separationDistance = sq(2*this.base)
+
+        for (let boid of boidFlock) {
+            if (this === boid) continue
+
+            // let squaredDistance = this.getSquaredDistance(this.position, boid.position)
+            let squaredDistance = this.index < boid.index ? boids.distances[this.index][boid.index] : boids.distances[boid.index][this.index] // it is more efficient to get the distances from the flock manager
+            let squaredFieldOfViewRadius = sq(this.fieldOfViewRadius)
+            // let dist = p5.Vector.dist(this.position, boid.position)
+            
+            if (squaredDistance < squaredFieldOfViewRadius) {
+                nearbyBoidsNumber++
+                alignment.add(boid.velocity)
+                cohesion.add(boid.position)
+            }
+
+            if (squaredDistance < separationDistance) {
+                let repulsion = p5.Vector.sub(this.position, boid.position)
+                repulsion.mult(this.base/squaredDistance)
+                separation.add(repulsion)
+
+            }
+        }
+        if (nearbyBoidsNumber === 0) return
+
+        // alignment.div(nearbyBoidsNumber)
+        cohesion.div(nearbyBoidsNumber)
+        cohesion.sub(this.position)
+
+        // get the steering necessary to go in that direction
+        alignment.sub(this.velocity)
+        cohesion.sub(this.velocity)
+        separation.sub(this.velocity)
+
+        // go in that direction at max speed
+        alignment.setMag(this.maxSpeed)
+        cohesion.setMag(this.maxSpeed)
+        separation.setMag(this.maxSpeed)
+
+        alignment.limit(this.maxForce)
+        cohesion.limit(this.maxForce)
+        separation.limit(this.maxForce)
+
+        alignment.mult(this.alignmentFactor)
+        cohesion.mult(this.cohesionFactor)
+        separation.mult(this.separationFactor)
+
+        this.acceleration.add(alignment)
+        this.acceleration.add(cohesion)
+        this.acceleration.add(separation)
     }
 
     /**
@@ -237,8 +300,8 @@ class Boid {
         }
         if (nearbyBoidsNumber == 0) return steering // nothing to do if there is no boidFlock around
         // steering.div(nearbyBoidsNumber) // deleting this makes the separation faster
-        steering.setMag(this.maxSpeed) // go in that direction at maxSpeed
         steering.sub(this.velocity) // gets the steering needed to go in that direction
+        steering.setMag(this.maxSpeed) // go in that direction at maxSpeed
         steering.limit(this.maxForce)
         return steering
     }

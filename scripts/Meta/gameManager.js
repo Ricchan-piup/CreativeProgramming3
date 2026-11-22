@@ -1,34 +1,45 @@
-class gameManager {
+class GameManager {
 
     constructor() {
+        this.STATES = {
+            Day : 0,
+            Night : 1
+        }
+        this.state = this.STATES.Day;
 
+        this.dayDuration = 1000 * 30;
+        this.dayTimer;
     }
 
-    static setup() {
+    setup() {
 
         if (DEBUG) {
-            for (let i = 0; i < 30; i++) {
-                snakes.push(new snakeEnemy(100))
+            for (let i = 0; i < 1; i++) {
+                snakes.push(new snakeEnemy(30))
                 snakes[i].setup()
             }
             return
         };
 
-        gameManager.worldMapSetup()
+        this.worldMapSetup()
         boids = new Flock()
         player = new Player(home)
         enemies = new Flock()
         items = new Flock()
         itemManager = new Map()
 
-        gameManager.spawnPickUps()
+        this.spawnPickUps()
 
-        for (let i = 0; i < 1; i++) {
+        for (let i = 0; i < 180; i++) {
             new Boid(0, 0, boids, home, color(120, 255, 120))
         }
+
+        this.EnterState(this.STATES.Day)
     }
 
-    static draw() {
+    draw() {
+        boids.updateDistances()
+
         background(51)
 
         if (DEBUG) {
@@ -80,7 +91,7 @@ class gameManager {
         pop()
     }
 
-    static worldMapSetup() {
+    worldMapSetup() {
         home = new Area(0, 0, 800, 800, 0);
         home.rotation = PI / 4
 
@@ -91,7 +102,7 @@ class gameManager {
         let south = new Area(0, 700, 400, 800, PI)
         let west = new Area(-700, 0, 400, 800, -PI/2)
 
-        // worldMap.push(home)
+        worldMap.push(home)
         worldMap.push(north)
         worldMap.push(east)
         worldMap.push(south)
@@ -141,11 +152,54 @@ class gameManager {
         
     }
 
-    static spawnPickUps() {
+    spawnPickUps() {
 
         for (let i = 0; i < 30; i++) {
             let randomArea = random(worldMap)
             items.addElement(randomArea.spawnPickUp(random(-randomArea.width/2, randomArea.width/2), random(-randomArea.height/2, randomArea.height/2)))
+        }
+    }
+
+    destroyItems() {
+
+    }
+
+    DayUpdate() {
+
+    }
+
+    NightUpdate() {
+
+    }
+
+    EnterState(state) {
+
+        this.state = state
+        
+        switch (state) {
+            
+            case this.STATES.Day:
+                {
+                    debug = "day";
+                    for (let item of items.elements) {
+                        item.consume()
+                    }
+                    this.spawnPickUps()
+                    setTimeout(() => {
+                        this.EnterState(this.STATES.Night)
+                    }, this.dayDuration)
+                    break
+                }
+            
+            case this.STATES.Night :
+                {
+                    debug = "night"
+                    setTimeout(() => {
+                        this.EnterState(this.STATES.Day)
+                    }, this.dayDuration)
+                }
+        
+
         }
     }
 }
