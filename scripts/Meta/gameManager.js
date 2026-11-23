@@ -4,10 +4,17 @@ class GameManager {
       Day: 0,
       Night: 1,
     };
-    this.state = this.STATES.Day;
+    this.state;
 
-    this.dayDuration = 1000 * 30;
+    this.dayDuration = 1000 * 5;
     this.dayTimer;
+
+    this.enemySpawningAreas = [];
+    this.waveCounter = 5;
+    this.spawningTimer = 0;
+    this.spawningInterval = 5000;
+
+    this.enemyNumberNextWave = 5;
   }
 
   /**
@@ -26,11 +33,10 @@ class GameManager {
     this.boidSetup();
     this.itemSetup();
     enemies = new Flock();
-    this.EnterState(this.STATES.Day);
+    this.EnterState(this.STATES.Night);
   }
 
   /* Helper functions for setup */
-
   worldMapSetup() {
     home = new Area(0, 0, 800, 800, 0);
     home.rotation = PI / 4;
@@ -41,6 +47,11 @@ class GameManager {
     let east = new Area(700, 0, 400, 800, PI / 2);
     let south = new Area(0, 700, 400, 800, PI);
     let west = new Area(-700, 0, 400, 800, -PI / 2);
+
+    this.enemySpawningAreas.push(north);
+    this.enemySpawningAreas.push(east);
+    this.enemySpawningAreas.push(south);
+    this.enemySpawningAreas.push(west);
 
     worldMap.push(home);
     worldMap.push(north);
@@ -88,6 +99,8 @@ class GameManager {
         if (!neighbour.adjacents.includes(area)) neighbour.adjacents.push(area);
       }
     }
+
+    // this.SpawnEnemy();
   }
 
   worldMapDraw() {
@@ -99,7 +112,7 @@ class GameManager {
 
   boidSetup() {
     boids = new Flock();
-    for (let i = 0; i < 180; i++) {
+    for (let i = 0; i < 50; i++) {
       new Boid(0, 0, boids, home, color(120, 255, 120));
     }
   }
@@ -121,6 +134,17 @@ class GameManager {
       }
       return;
     }
+
+    switch (this.state) {
+      case this.STATES.Day: {
+        this.DayUpdate();
+        break;
+      }
+      case this.STATES.Night: {
+        this.NightUpdate();
+      }
+    }
+
     background(51);
     push();
     translate(-player.position.x, -player.position.y); // shifts the "camera" so the player always stays at the center of the screen
@@ -162,7 +186,39 @@ class GameManager {
 
   DayUpdate() {}
 
-  NightUpdate() {}
+  NightUpdate() {
+    // end of night when all enemies are dead and no more enemies spawning
+    debug = enemies.elements.length;
+    if (enemies.elements.length === 0) {
+      this.SpawnEnemy();
+      this.SpawnEnemy();
+    }
+    // this.spawningTimer -= deltaTime;
+
+    // // if (this.waveCounter === 0) {
+    // //   console.log("end of night");
+    // //   this.EnterState(this.STATES.Day);
+    // // }
+
+    // if (this.spawningTimer < 0 || enemies.elements.length === 0) {
+    //   this.spawningTimer = 5000;
+    //   this.waveCounter -= 1;
+    //   this.SpawnEnemy();
+    // }
+  }
+
+  SpawnEnemy() {
+    let area = random(this.enemySpawningAreas);
+    let x = random(-area.width / 2, area.width / 2);
+    let y = random(0, area.height / 2);
+
+    if (abs(area.rotation) === PI / 2) y *= -1; // handles the east and west area to force y to be in the half that's closest to the center
+
+    let position = createVector(x, y);
+    position = area.localToWorld(position);
+
+    new Enemy(enemies, position, 20, 50, 30, color(255, 100, 100));
+  }
 
   EnterState(state) {
     this.state = state;
@@ -172,6 +228,8 @@ class GameManager {
         debug = "day";
         itemManager.destroyAllItems();
         itemManager.spawnPickUps(30);
+        this.enemyNumberNextWave += 2;
+        this.spawningInterval -= this.spawningInterval > 2 ? 1 : 0;
         setTimeout(() => {
           this.EnterState(this.STATES.Night);
         }, this.dayDuration);
@@ -180,9 +238,6 @@ class GameManager {
 
       case this.STATES.Night: {
         debug = "night";
-        setTimeout(() => {
-          this.EnterState(this.STATES.Day);
-        }, this.dayDuration);
       }
     }
   }

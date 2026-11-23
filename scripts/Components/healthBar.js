@@ -20,14 +20,16 @@ class HealthBar {
     this.border = border === null ? 3 : border;
 
     this.greenWidth = this.width - 2 * this.border;
+    this.dead = false;
   }
 
   takeDamage(damage) {
     this.currentHP -= damage;
     this.actor.damaged = true;
 
-    if (this.currentHP <= 0) {
+    if (this.currentHP <= 0 && !this.dead) {
       this.actor.die();
+      this.dead = true;
     } else {
       this.actor.currentColor = color(255, 255, 255);
       setTimeout(() => {

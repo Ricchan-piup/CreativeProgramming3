@@ -337,24 +337,24 @@ class Boid {
    * - attacks the enemy if it is within attackRange and attack cooldown is over
    */
   fightUpdate() {
-    if (this.target.state === this.target.DEAD)
-      // check if the target is dead
-      this.enterState(this.WANDERING);
+    // check if the target is dead
+    if (this.target.state === this.target.DEAD) this.enterState(this.WANDERING);
+
     let boidToEnemyVector = p5.Vector.sub(this.target.position, this.position);
     let dist = boidToEnemyVector.mag();
     if (dist > 2 * this.disengageRange + this.target.size / 2)
       this.enterState(this.WANDERING);
     this.tryAttackingTarget();
-    this.positionAgainstTarget();
+    this.positionAgainstTarget(dist);
   }
 
   /**
    * Helper function used in @fightUpdate to attack a nearby enemy if it is close enough
    */
-  tryAttackingTarget() {
+  tryAttackingTarget(distance) {
     this.attackCooldown -= deltaTime;
-    if (!this.target) return;
-    let distance = p5.Vector.dist(this.position, this.target.position);
+    distance = p5.Vector.dist(this.position, this.target.position);
+
     if (
       distance < this.attackRange + this.target.size / 2 &&
       this.attackCooldown < 0

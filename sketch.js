@@ -15,7 +15,7 @@ let sliders = [];
 let home; // the base that the boids need to defend
 let activeNest; // the nest of the boids inside their home
 let worldMap = []; // list of areas where the boids can move
-let player; //
+let player;
 let boids; // flock containing all the boids in the game
 let enemies; // flock containing all the nemies in the game
 let itemManager; // manages all the items in the game

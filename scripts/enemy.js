@@ -120,6 +120,8 @@ class Enemy {
 
   // Sets every variable to the right value, this should always be called upon entering a new state
   enterState(state) {
+    if (this.state === this.DEAD) return; // prevent the enemy from quickly changing state after becoming dead, and thus escaping death
+
     this.state = state;
 
     switch (state) {
@@ -153,7 +155,7 @@ class Enemy {
       }
 
       case this.DEAD: {
-        this.currentColor = color(50, 50, 50);
+        this.currentColor = color(0, 0, 0);
         break;
       }
     }
