@@ -39,6 +39,7 @@ class Boid {
     // stats
     this.maxSpeed = 10;
     this.playerBonusSpeed = 0; // this is used to increase the velocity of the boid when the player gets to close / alternatively distance between boids and player can also be used but this gives a smoother acceleration
+    this.maxPlayerBonusSpeed = 55;
     this.boundariesBonusSpeed = 1; // this is used to bring back boids inside the boundaries when they go off bound
     this.wanderingAngle = 0; // used in wandering()
     this.fieldOfViewRadius = 150; // for now the boids can see all around them for simplicity
@@ -72,6 +73,7 @@ class Boid {
     this.noiseFactor = noiseSlider.value();
     this.maxSpeed = speedSlider.value();
     this.maxForce = forceSlider.value();
+    this.fieldOfViewRadius = fieldOfView.value();
   }
 
   update(boidFlock, enemyFlock) {
@@ -191,15 +193,15 @@ class Boid {
     // get the target position of cohesion
     cohesion.sub(this.position);
 
-    // get the steering necessary to go in that direction
-    alignment.sub(this.velocity);
-    cohesion.sub(this.velocity);
-    separation.sub(this.velocity);
-
-    // go in that direction at max speed
+    // define the speed at which the boid should go in that direction
     alignment.setMag(this.maxSpeed);
     cohesion.setMag(this.maxSpeed);
     separation.setMag(this.maxSpeed);
+
+    // get the steering needed to go in that direction
+    alignment.sub(this.velocity);
+    cohesion.sub(this.velocity);
+    separation.sub(this.velocity);
 
     // limit the force
     alignment.limit(this.maxForce);
@@ -286,24 +288,39 @@ class Boid {
     let fleePlayer = createVector(0, 0);
     // boosts the boid's maxSpeed to flee from the player
     if (distance < this.fieldOfViewRadius) {
-      this.playerBonusSpeed += 10 / distance;
-      if (this.playerBonusSpeed > 30) {
-        this.playerBonusSpeed = 30;
+      distance !== 0;
+      if (distance !== 0) {
+        this.playerBonusSpeed += 1;
+      } else {
+        this.playerBonusSpeed = this.maxPlayerBonusSpeed;
       }
+
+      // TODO: decide what this should be
+      let limit =
+        0.0 * this.maxPlayerBonusSpeed +
+        this.maxPlayerBonusSpeed *
+          1 *
+          min(1, this.inverseLerp(this.fieldOfViewRadius, 0.1, distance));
+      // this.playerBonusSpeed += 2; // divide fieldOfViewRadius by two in that case
+
+      this.playerBonusSpeed = min(this.playerBonusSpeed, limit);
       // more control
-      // this.playerBonusSpeed += 2 // divide fieldOfViewRadius by two in that case
     } else {
       this.playerBonusSpeed > 0
         ? (this.playerBonusSpeed *= 0.9)
         : (this.playerBonusSpeed = 0);
       return fleePlayer;
     }
+    debug = this.playerBonusSpeed;
     fleePlayer = p5.Vector.sub(this.position, player.position);
     fleePlayer.setMag(this.maxSpeed + this.playerBonusSpeed);
     fleePlayer.sub(this.velocity);
-    fleePlayer.limit(this.maxForce * 2); // this is a pretty random value but it works well for now
+    fleePlayer.limit(this.maxForce);
     return fleePlayer;
-    // this.acceleration.mult(this.playerBonusSpeed)
+  }
+
+  inverseLerp(a, b, v) {
+    return (v - a) / (b - a);
   }
 
   /**
@@ -353,8 +370,8 @@ class Boid {
    */
   tryAttackingTarget(distance) {
     this.attackCooldown -= deltaTime;
+    // if (!this.target) return;
     distance = p5.Vector.dist(this.position, this.target.position);
-
     if (
       distance < this.attackRange + this.target.size / 2 &&
       this.attackCooldown < 0

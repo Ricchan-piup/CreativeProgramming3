@@ -6,15 +6,16 @@ class GameManager {
     };
     this.state;
 
-    this.dayDuration = 1000 * 5;
+    this.dayDuration = 1000 * 1000;
     this.dayTimer;
 
     this.enemySpawningAreas = [];
     this.waveCounter = 5;
     this.spawningTimer = 0;
     this.spawningInterval = 5000;
-
     this.enemyNumberNextWave = 5;
+
+    this.initialBoidNumber = 150;
   }
 
   /**
@@ -33,7 +34,7 @@ class GameManager {
     this.boidSetup();
     this.itemSetup();
     enemies = new Flock();
-    this.EnterState(this.STATES.Night);
+    this.EnterState(this.STATES.Day);
   }
 
   /* Helper functions for setup */
@@ -112,7 +113,7 @@ class GameManager {
 
   boidSetup() {
     boids = new Flock();
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < this.initialBoidNumber; i++) {
       new Boid(0, 0, boids, home, color(120, 255, 120));
     }
   }
@@ -188,23 +189,20 @@ class GameManager {
 
   NightUpdate() {
     // end of night when all enemies are dead and no more enemies spawning
-    debug = enemies.elements.length;
-    if (enemies.elements.length === 0) {
-      this.SpawnEnemy();
+    let enemiesAlive = enemies.elements.length;
+    if (this.waveCounter === 0 && enemiesAlive === 0) {
+      this.EnterState(this.STATES.Day);
+    }
+
+    // enemies stop spawning when the waveCounter reaches 0
+    if (this.waveCounter < 1) return;
+
+    this.spawningTimer -= deltaTime;
+    if (this.spawningTimer < 0 || enemiesAlive === 0) {
+      this.spawningTimer = 5000;
+      this.waveCounter -= 1;
       this.SpawnEnemy();
     }
-    // this.spawningTimer -= deltaTime;
-
-    // // if (this.waveCounter === 0) {
-    // //   console.log("end of night");
-    // //   this.EnterState(this.STATES.Day);
-    // // }
-
-    // if (this.spawningTimer < 0 || enemies.elements.length === 0) {
-    //   this.spawningTimer = 5000;
-    //   this.waveCounter -= 1;
-    //   this.SpawnEnemy();
-    // }
   }
 
   SpawnEnemy() {
@@ -229,7 +227,6 @@ class GameManager {
         itemManager.destroyAllItems();
         itemManager.spawnPickUps(30);
         this.enemyNumberNextWave += 2;
-        this.spawningInterval -= this.spawningInterval > 2 ? 1 : 0;
         setTimeout(() => {
           this.EnterState(this.STATES.Night);
         }, this.dayDuration);
@@ -237,6 +234,8 @@ class GameManager {
       }
 
       case this.STATES.Night: {
+        this.waveCounter = this.enemyNumberNextWave;
+        this.spawningInterval -= this.spawningInterval > 2 ? 1 : 0;
         debug = "night";
       }
     }

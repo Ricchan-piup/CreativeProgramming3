@@ -8,7 +8,9 @@ let alignSlider,
   avoidPlayerSlider,
   noiseSlider,
   speedSlider,
-  forceSlider;
+  forceSlider,
+  fieldOfView;
+
 let sliders = [];
 
 /* The main elements of the game */
@@ -56,10 +58,11 @@ function createSliders() {
   alignSlider = createSlider(0, 100, 10, 0.1);
   cohesionSlider = createSlider(0, 100, 30, 0.1);
   separationSlider = createSlider(0, 100, 70, 0.1);
-  avoidPlayerSlider = createSlider(0, 100, 50, 0.1);
+  avoidPlayerSlider = createSlider(0, 200, 120, 0.1);
   noiseSlider = createSlider(0, 30, 15, 0.1);
   speedSlider = createSlider(0, 50, 20, 0.1);
   forceSlider = createSlider(0, 1, 0.5, 0.01);
+  fieldOfView = createSlider(0, 300, 150, 10);
 
   sliders.push(alignSlider);
   sliders.push(cohesionSlider);
@@ -68,6 +71,7 @@ function createSliders() {
   sliders.push(noiseSlider);
   sliders.push(speedSlider);
   sliders.push(forceSlider);
+  sliders.push(fieldOfView);
 
   let increment = 50;
 
@@ -140,6 +144,7 @@ function displaySliderTitles() {
     "noise",
     "speed",
     "maxForce",
+    "fieldOfView",
   ];
   for (let i = 0; i < sliders.length; i++) {
     let s = sliders[i];
