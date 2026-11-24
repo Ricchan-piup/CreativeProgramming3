@@ -10,8 +10,9 @@ class Boid {
   ) {
     // state machine
     this.WANDERING = 0;
-    this.FIGHTING = 1;
-    this.ATTACKING = 2;
+    this.CARRYING = 1;
+    this.FIGHTING = 2;
+    this.ATTACKING = 3;
     this.state = this.WANDERING;
 
     // area where the boid lives
@@ -79,6 +80,11 @@ class Boid {
   update(boidFlock, enemyFlock) {
     if (this.state === this.ATTACKING) return;
 
+    if (this.state === this.CARRYING) {
+      this.currentColor = color(200, 50, 50);
+      return;
+    }
+
     this.updateSliderValues();
     this.acceleration.mult(0);
     this.attackCooldown -= deltaTime; // update cooldown for boid attack
@@ -86,16 +92,17 @@ class Boid {
     this.flockingBehaviour(boidFlock.elements);
     this.noise();
 
+    // avoid the player
+    let avoidPlayer = this.avoidPlayer();
+    avoidPlayer.mult(this.avoidPlayerFactor);
+    this.acceleration.add(avoidPlayer);
+
     if (this.state === this.FIGHTING) {
       this.fightUpdate();
     } else {
       this.tryEnteringFight(enemyFlock);
     }
 
-    // avoid the player
-    let avoidPlayer = this.avoidPlayer();
-    avoidPlayer.mult(this.avoidPlayerFactor);
-    this.acceleration.add(avoidPlayer);
     // contain the boid inside the current are it is located, only if there is only one area
     this.areaUpdate();
     // update the velocity in terms of the acceleration
@@ -114,7 +121,6 @@ class Boid {
     for (let projectile of this.projectiles.elements) {
       projectile.update();
     }
-    this.pickupCollision();
   }
 
   /**
@@ -374,7 +380,8 @@ class Boid {
     distance = p5.Vector.dist(this.position, this.target.position);
     if (
       distance < this.attackRange + this.target.size / 2 &&
-      this.attackCooldown < 0
+      this.attackCooldown < 0 &&
+      this.position.dist(player.position) > 50
     ) {
       this.enterState(this.ATTACKING);
     }
@@ -431,25 +438,35 @@ class Boid {
    * This is used when the boid goes into a new state, to make sure everything is handled properly
    */
   enterState(state) {
-    this.state = state;
-    if (state === this.FIGHTING) {
-    } else if (state === this.ATTACKING) {
-      // TODO: play animation
-      this.attackCooldown = this.attackSpeed + 200;
-      setTimeout(() => {
-        new Projectile(this, this.target);
-        this.enterState(this.FIGHTING);
-      }, 200);
+    if (this.state === this.CARRYING) boids.addElement(this); // put the boid back into the flock (it's not in the flock while carrying)
 
-      // setTimeout usually execute the passed function in the global scope, so the this keyword becomes window
-      // using .bind(this) makes it execute the function in the scope specified as the parameter (this in this case)
-      // another method is to use an arrow function. () => {}
-      // setTimeout(this.enterState.bind(this), this.attackTime, this.CHASING)
-      // setTimeout(() => {
-      //     this.enterState(this.FIGHTING);
-      //     this.velocity.mult(-1)
-      //  }, this.attackTime)
-    } else if (state === this.WANDERING) {
+    this.state = state;
+
+    switch (state) {
+      case this.WANDERING: {
+        break;
+      }
+
+      case this.CARRYING: {
+        boids.removeElement(this); // remove the boid from the flock because it needs to behave differently than other boids when carryin
+        break;
+      }
+
+      case this.FIGHTING: {
+        break;
+      }
+
+      case this.ATTACKING: {
+        // TODO: play animation and refactor the lag when attacking
+        this.attackCooldown = this.attackSpeed + 100;
+
+        setTimeout(() => {
+          new Projectile(this, this.target);
+          this.enterState(this.FIGHTING);
+        }, 100);
+
+        break;
+      }
     }
   }
 
@@ -458,33 +475,6 @@ class Boid {
    */
   die() {
     this.flock.removeElement(this);
-  }
-
-  /**
-   * Check whether there was a collision with a pickup. Upon collision, the pickup is picked up by the boid if it isn't already holding an item
-   */
-  pickupCollision() {
-    if (!this.canCollect) return;
-    for (let item of itemManager.itemList.elements) {
-      if (itemManager.boidItemPairs.get(this) === item || item.held === true)
-        continue;
-
-      let distance = dist(
-        item.position.x,
-        item.position.y,
-        this.position.x,
-        this.position.y,
-      );
-      if (distance < item.size) {
-        this.canCollect = false;
-        item.held = true;
-        let previouslyHeld = itemManager.boidItemPairs.get(this);
-        if (previouslyHeld) previouslyHeld.held = false;
-        itemManager.boidItemPairs.set(this, item);
-        setTimeout(() => (this.canCollect = true), 1000);
-        return;
-      }
-    }
   }
 
   /**

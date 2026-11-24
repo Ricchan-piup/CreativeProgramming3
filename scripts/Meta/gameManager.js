@@ -15,7 +15,9 @@ class GameManager {
     this.spawningInterval = 5000;
     this.enemyNumberNextWave = 5;
 
-    this.initialBoidNumber = 150;
+    this.initialBoidNumber = 5;
+
+    this.heavyItem; // TODO: delete this later
   }
 
   /**
@@ -121,6 +123,8 @@ class GameManager {
   itemSetup() {
     itemManager = new ItemManager();
     itemManager.spawnPickUps(30);
+
+    this.heavyItem = new HeavyItem(createVector(100, 100), 5, 50, color("Red"));
   }
 
   /**
@@ -167,12 +171,13 @@ class GameManager {
     }
 
     // items
-    for (let [boid, item] of itemManager.boidItemPairs) {
-      item.position = boid.position.copy();
-    }
-
     for (let item of itemManager.itemList.elements) {
       item.draw();
+    }
+    this.heavyItem.draw();
+
+    for (let [boid, item] of itemManager.boidItemPairs) {
+      item.position = boid.position.copy();
     }
 
     // boids

@@ -220,6 +220,6 @@ class Area {
     let worldPosition = this.localToWorld(
       createVector(localPositionX, localPositionY),
     );
-    return new PickUp(this, worldPosition, 20, thisColor);
+    return new PickUp(worldPosition, 20, thisColor);
   }
 }
