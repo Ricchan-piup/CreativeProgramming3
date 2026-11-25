@@ -41,11 +41,22 @@ class Player {
       this.velocity.x += this.maxSpeed;
     }
 
-    if (this.velocity.x > 0 && this.velocity.y > 0) {
-      this.velocity.setMag(sqrt(2) * this.maxSpeed);
+    // space bar code
+    if (keyIsDown("Space")) {
+      let orderRadius = this.width * 5;
+
+      for (let heavyItem of itemManager.heavyItemList.elements)
+        for (let boid of heavyItem.boids) {
+          if (this.position.dist(boid.position) < orderRadius / 2) {
+            boid.enterState(boid.WANDERING);
+          }
+        }
+      push();
+      fill(color(50, 50, 200));
+      circle(this.position.x, this.position.y, orderRadius);
+      pop();
     }
     // #endregion KeyboardInput
-    // this.position = createVector(mouseX - width/2, mouseY - height/2)
   }
 
   /**

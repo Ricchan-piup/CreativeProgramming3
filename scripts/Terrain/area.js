@@ -79,7 +79,8 @@ class Area {
     localVelocity.rotate(this.rotation); // TO CONVERT A FORCE TO LOCAL SPACE: ONLY ROTATE IT !!!!!
     let desiredInLocal = localVelocity; // the vector in direction of the desired position for the boid
 
-    let offset = object.height * 2; // boid starts steering offset units of distance before the wall
+    let offset = object.height / 2; // boid starts steering offset units of distance before the wall
+    // let offset = 100;
     let distanceToClosestWall = offset; // keep track of the distance to the closest wall
 
     // Check local coordinates against bounds of the box, and calculate the direction of the force (!!in local coordinates!!) that needs to be applied
@@ -104,13 +105,14 @@ class Area {
     }
 
     // Note: reduce this to make the boid "bounce against the wall more", reduce it to make them steer in a smoother way (although they can pass through the wall in that case)
-    if (distanceToClosestWall < 0.1) distanceToClosestWall = 0.1; // clamp distance to closest wall to prevent the force from growing too strong
+    // if (distanceToClosestWall < 0.1) distanceToClosestWall = 0.1; // clamp distance to closest wall to prevent the force from growing too strong
 
     // calculates an appropriate magnitude for the force and applies it.
     if (distanceToClosestWall < offset) {
       // the bonus speed the boid gains to stay within the wall: proportional to its own speed to keep a similar reaction with different speeds,
       // inversely proportional to the distance to the wall
-      object.boundariesBonusSpeed = object.maxSpeed / distanceToClosestWall;
+      object.boundariesBonusSpeed =
+        object.maxSpeed / max(distanceToClosestWall - offset, 0.1);
 
       // convert the force from local to world coordinates.
       let desiredInWorld = desiredInLocal.rotate(-this.rotation); // convert the desired in vector to the position in world space

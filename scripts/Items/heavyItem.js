@@ -2,74 +2,140 @@ class HeavyItem extends PickUp {
   constructor(position, weight, size, color) {
     super(position, size, color);
     this.weight = weight;
+    this.carryingBoids = 0;
+    this.spawnedBoids = 0;
 
     this.boids = [];
-    this.controlBoid;
+    this.controlBoid = null;
 
     this.boidPositions = [];
+
+    this.doNotDraw = false;
+
+    itemManager.heavyItemList.addElement(this);
+    this.count = 0;
+  }
+
+  update() {
+    // check if any boid stopped carrying the item
+    this.checkWasDropped();
+    if (this.controlBoid) {
+      // move the item and all the boids transporting it
+      this.moveStructure();
+      // check if the item was brought to the nest
+      if (this.position.dist(activeNest.position) < this.controlBoid.height / 2)
+        this.deleteAndSpawnBoids();
+    } else {
+      // make the boids face the center of the item
+      for (let boid of this.boids)
+        boid.velocity = p5.Vector.sub(this.position, boid.position); // make the boids face the center of the item
+    }
   }
 
   draw() {
-    if (this.controlBoid) {
-      let velocity = p5.Vector.mult(
-        this.controlBoid.velocity.copy(),
-        1 / deltaTime,
-      );
+    // if there is a controlBoid, then move this boid and the whole structure
+    if (this.doNotDraw) return;
+    this.update();
 
-      this.position.add(velocity);
-      for (let boid of this.boids) {
-        boid.velocity = velocity;
-        boid.position.add(velocity);
-      }
-    }
-
+    // draw the item
     super.draw();
+    // draw all the boids around it
     for (let boid of this.boids) {
       boid.draw();
     }
   }
 
+  /**
+   * Move the structure using the control boid
+   * This makes it look like the boids are transporting the structure
+   */
+  moveStructure() {
+    let velocity = p5.Vector.mult(
+      this.controlBoid.velocity.copy(),
+      1 / deltaTime,
+    );
+    this.position.add(velocity);
+
+    for (let boid of this.boids) {
+      boid.velocity = velocity.copy(); // copy the velocity for the rotation of the boids to all be the same
+      boid.position.add(velocity);
+    }
+  }
+
+  /**
+   * Check if any boid that was carrying the structure dropped it, and handles the event
+   * If the structure was dropped, it stops moving, and some other boids need come get it to carry it again
+   */
+  checkWasDropped() {
+    for (let boid of this.boids) {
+      // a boid drops the item if its state becomes different than boid.CARRYING
+      if (boid.state === boid.CARRYING) continue;
+      let index = this.boids.indexOf(boid);
+      this.boids.splice(index, 1);
+      this.carryingBoids--;
+      this.boidPositions.push(boid.position.copy());
+
+      if (this.controlBoid) this.stopMoving();
+    }
+  }
+
+  /**
+   * Check for collisions with the boids, if some boid collided with the item, it starts carrying it
+   * Once enough boids are carrying the item, the structure starts moving as if the boids were carrying it.
+   *
+   * @param {*} boidFlock
+   */
   boidCollision(boidFlock) {
-    if (this.weight < 1) return;
+    if (this.carryingBoids >= this.weight) return;
 
     for (let boid of boidFlock.elements) {
-      if (!boid.canCollect) continue; // return if the boid that collided can't carry an item for some reason
-      if (this.boids.includes(boid)) return; // return if the boid colliding is already carrying this item
+      if (!boid.canCollect) continue; // skip this boid if it can't collect collect any item for some reason
+      if (this.boids.includes(boid)) continue; // skip this boid if it is already carrying this item
 
       let distance = this.position.dist(boid.position);
+      // check for collision
       if (distance < this.size / 2) {
-        if (this.boids.length === 0) this.setBoidPositions(boid);
-        else {
-          let i = floor(random(0, this.boidPositions.length));
-          boid.position = this.boidPositions[i].copy();
-          this.boidPositions.splice(i, 1);
+        if (this.carryingBoids < 1)
+          this.setBoidPositions(boid); // initialize the positions which other boids will occupy around the item
+        else this.placeBoidAroundItem(boid); // choose a position around the item for this boid
+
+        let previouslyHeld = itemManager.boidItemPairs.get(boid);
+        // force the boid to drop the previous item it was holding if it was holding one
+        if (previouslyHeld) {
+          previouslyHeld.held = false;
+          itemManager.boidItemPairs.delete(boid);
         }
 
-        this.boids.push(boid);
-        boid.canCollect = false;
-        let previouslyHeld = itemManager.boidItemPairs.get(boid);
-        if (previouslyHeld) previouslyHeld.held = false;
-        // setTimeout(() => (boid.canCollect = true), 1000); // no need for now, stil testing the feature
-        this.weight--;
+        this.carryingBoids++;
         boid.enterState(boid.CARRYING);
 
-        if (this.weight < 1) {
-          this.controlBoid = new Boid(
-            this.position.x,
-            this.position.y,
-            boids,
-            boid.area[0],
-            color(120, 255, 120),
-          );
+        if (this.carryingBoids === this.weight) {
+          this.startMoving(boid);
           return;
         } // return if enough boids are carrying the item to prevent another boid from addin itself within the same frame
-
-        continue;
       }
     }
   }
 
+  /**
+   * Used to place a boid around the item to start carrying it
+   *
+   * @param {*} boid
+   */
+  placeBoidAroundItem(boid) {
+    let i = floor(random(0, this.boidPositions.length));
+    boid.position = this.boidPositions[i].copy();
+    this.boidPositions.splice(i, 1);
+    this.boids.push(boid);
+  }
+
+  /**
+   * Used to define where the boids will position around the item to be carried
+   *
+   * @param {*} boid
+   */
   setBoidPositions(boid) {
+    this.boidPositions = []; // reset it in case it was held before
     push();
     translate(this.position.x, this.position.y, 0);
 
@@ -86,5 +152,64 @@ class HeavyItem extends PickUp {
 
       this.boidPositions.push(p5.Vector.add(this.position, offset));
     }
+    this.boids.push(boid);
+  }
+
+  /**
+   * Called when enough boids gathered to start carrying the item around
+   *
+   * @param {*} boid
+   */
+  startMoving(boid) {
+    this.controlBoid = new InvisibleBoid(
+      this.position.x,
+      this.position.y,
+      boids,
+      boid.area[0],
+      color(120, 255, 120),
+      this.size + boid.base,
+      this.size + boid.height,
+    );
+  }
+
+  /**
+   * Called when there aren't enough boids to carry the item anymore
+   *
+   * @param {*} boid
+   */
+  stopMoving() {
+    this.controlBoid.die();
+    this.controlBoid = null;
+  }
+
+  /**
+   * Call this method when the item was brought to the nest
+   */
+  deleteAndSpawnBoids() {
+    this.delete();
+    // create 1 boid every half second for a total of n = weight boids
+    let id = setInterval(createBoids, 100);
+    let nest = activeNest;
+    let spawnedBoids = 0;
+    let n = this.weight;
+    function createBoids() {
+      if (spawnedBoids < n) {
+        nest.createBoid();
+        spawnedBoids++;
+      } else {
+        clearInterval(id);
+      }
+    }
+  }
+
+  /**
+   * Call this method if the items just need to be deleted
+   */
+  delete() {
+    for (let boid of this.boids) {
+      boid.enterState(boid.WANDERING);
+    }
+    this.controlBoid.die(); // important, else this boid will stay in the flock
+    itemManager.heavyItemList.removeElement(this);
   }
 }

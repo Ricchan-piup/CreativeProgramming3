@@ -1,7 +1,10 @@
 class ItemManager {
   constructor() {
     this.boidItemPairs = new Map();
+
     this.itemList = new Flock();
+
+    this.heavyItemList = new Flock();
   }
 
   /**

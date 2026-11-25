@@ -61,7 +61,10 @@ class Boid {
 
     this.color =
       colour || color(random(0, 255), random(0, 255), random(0, 255));
-    this.currentColor = this.color; // color of the boid, a random color is given if the color is not specified during intialization
+    this.currentColor = color(255, 255, 255);
+    setTimeout(() => {
+      this.currentColor = this.color;
+    }, 300); // color of the boid, a random color is given if the color is not specified during intialization
     this.hp = new HealthBar(this, 1, null, 30, null);
   }
 
@@ -438,7 +441,12 @@ class Boid {
    * This is used when the boid goes into a new state, to make sure everything is handled properly
    */
   enterState(state) {
-    if (this.state === this.CARRYING) boids.addElement(this); // put the boid back into the flock (it's not in the flock while carrying)
+    if (this.state === this.CARRYING) {
+      setTimeout(() => {
+        this.canCollect = true;
+      }, 1000);
+      boids.addElement(this);
+    } // put the boid back into the flock (it's not in the flock while carrying)
 
     this.state = state;
 
@@ -448,7 +456,8 @@ class Boid {
       }
 
       case this.CARRYING: {
-        boids.removeElement(this); // remove the boid from the flock because it needs to behave differently than other boids when carryin
+        boids.removeElement(this);
+        this.canCollect = false; // remove the boid from the flock because it needs to behave differently than other boids when carryin
         break;
       }
 
