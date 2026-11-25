@@ -5,7 +5,7 @@ class HeavyItem {
     this.held = false;
 
     this.weight = weight;
-    this.size = lerp(10, 50, this.weight / 50); //TODO: give a different color to heavy objects.
+    this.size = lerp(25, 150, this.weight / 50); //TODO: give a different color to heavy objects.
 
     this.carryingBoids = 0;
     this.spawnedBoids = 0;
@@ -27,8 +27,7 @@ class HeavyItem {
       // move the item and all the boids transporting it
       this.moveStructure();
       // check if the item was brought to the nest
-      if (this.position.dist(activeNest.position) < this.controlBoid.height / 2)
-        this.deleteAndSpawnBoids();
+      if (activeNest.testIsInside(this.controlBoid)) this.deleteAndSpawnBoids();
     } else {
       // make the boids face the center of the item
       for (let boid of this.boids)
