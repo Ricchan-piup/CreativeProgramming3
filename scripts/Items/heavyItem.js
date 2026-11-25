@@ -1,7 +1,12 @@
-class HeavyItem extends PickUp {
-  constructor(position, weight, size, color) {
-    super(position, size, color);
+class HeavyItem {
+  constructor(position, weight, color) {
+    this.position = position;
+    this.color = color;
+    this.held = false;
+
     this.weight = weight;
+    this.size = lerp(10, 50, this.weight / 50); //TODO: give a different color to heavy objects.
+
     this.carryingBoids = 0;
     this.spawnedBoids = 0;
 
@@ -12,7 +17,6 @@ class HeavyItem extends PickUp {
 
     this.doNotDraw = false;
 
-    itemManager.heavyItemList.addElement(this);
     this.count = 0;
   }
 
@@ -38,7 +42,12 @@ class HeavyItem extends PickUp {
     this.update();
 
     // draw the item
-    super.draw();
+    this.boidCollision(boids);
+    push();
+    fill(this.color);
+    translate(this.position.x, this.position.y);
+    circle(0, 0, this.size);
+    pop();
     // draw all the boids around it
     for (let boid of this.boids) {
       boid.draw();
@@ -55,8 +64,8 @@ class HeavyItem extends PickUp {
       1 / deltaTime,
     );
     this.position.add(velocity);
-
     for (let boid of this.boids) {
+      boid.area = this.controlBoid.area.slice(); //TODO: Optimize this (it prevents the boid from flying back to the are where it picked up the item when it drops it)
       boid.velocity = velocity.copy(); // copy the velocity for the rotation of the boids to all be the same
       boid.position.add(velocity);
     }
@@ -136,13 +145,14 @@ class HeavyItem extends PickUp {
    */
   setBoidPositions(boid) {
     this.boidPositions = []; // reset it in case it was held before
-    push();
-    translate(this.position.x, this.position.y, 0);
-
     let x = boid.position.x - this.position.x;
     let y = boid.position.y - this.position.y;
 
+    // need to push() and pop() to calculate the angle between the horizontal axis cutting the center of the circle and the boid position vector
+    push();
+    translate(this.position.x, this.position.y, 0);
     let theta = atan2(y, x);
+    pop();
 
     for (let i = 1; i < this.weight; i++) {
       let angle = theta + (i * TWO_PI) / this.weight;

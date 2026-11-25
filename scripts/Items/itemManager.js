@@ -30,7 +30,7 @@ class ItemManager {
   spawnPickUps(n) {
     for (let i = 0; i < n; i++) {
       let randomArea = random(worldMap);
-      this.itemList.addElement(
+      this.heavyItemList.addElement(
         randomArea.spawnPickUp(
           random(-randomArea.width / 2, randomArea.width / 2),
           random(-randomArea.height / 2, randomArea.height / 2),

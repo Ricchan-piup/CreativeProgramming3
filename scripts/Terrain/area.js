@@ -213,7 +213,11 @@ class Area {
    * @param {*} localPositionY
    * @return the pickup spawned
    */
-  spawnPickUp(localPositionX, localPositionY, thisColor = color(255, 255, 0)) {
+  spawnPickUp(
+    localPositionX,
+    localPositionY,
+    thisColor = color(255, 255, 100),
+  ) {
     if (
       abs(localPositionX) > this.width / 2 ||
       abs(localPositionY) > this.height > 2
@@ -222,6 +226,12 @@ class Area {
     let worldPosition = this.localToWorld(
       createVector(localPositionX, localPositionY),
     );
-    return new PickUp(worldPosition, 20, thisColor);
+    let weight;
+    let t = random(0, 0.9);
+    if (t < 0.5) weight = 1;
+    else if (t < 0.75) weight = 5;
+    else if (t < 0.85) weight = 10;
+    else weight = 20;
+    return new HeavyItem(worldPosition, weight, color(250, 250, 100));
   }
 }

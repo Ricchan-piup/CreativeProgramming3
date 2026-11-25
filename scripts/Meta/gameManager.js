@@ -121,7 +121,6 @@ class GameManager {
   itemSetup() {
     itemManager = new ItemManager();
     itemManager.spawnPickUps(30);
-    new HeavyItem(createVector(500, 0), 10, 50, color(250, 100, 100));
   }
 
   /**
@@ -168,17 +167,17 @@ class GameManager {
     }
 
     // items
-    for (let item of itemManager.itemList.elements) {
-      item.draw();
-    }
+    // for (let item of itemManager.itemList.elements) {
+    //   item.draw();
+    // }
 
     for (let heavyItem of itemManager.heavyItemList.elements) {
       heavyItem.draw();
     }
 
-    for (let [boid, item] of itemManager.boidItemPairs) {
-      item.position = boid.position.copy();
-    }
+    // for (let [boid, item] of itemManager.boidItemPairs) {
+    //   item.position = boid.position.copy();
+    // }
 
     // boids
     boids.updateDistances(); // update the distances between each boid
