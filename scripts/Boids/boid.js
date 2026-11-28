@@ -101,9 +101,9 @@ class Boid {
     this.acceleration.add(avoidPlayer);
 
     // stay withing 1000 units of the player;
-    let followPlayer = this.followPlayer();
-    followPlayer.mult(this.avoidPlayerFactor);
-    this.acceleration.add(followPlayer);
+    this.decideGoHome();
+    // followPlayer.mult(this.avoidPlayerFactor);
+    // this.acceleration.add(followPlayer);
 
     if (this.state === this.FIGHTING) {
       this.fightUpdate();
@@ -276,6 +276,40 @@ class Boid {
     return steering;
   }
 
+  goHome() {
+    let followCurrent;
+
+    for (let area of this.area) {
+      if (area.adjacents.includes(home)) {
+        followCurrent = p5.Vector.sub(home.center, this.position);
+        break;
+      }
+    }
+
+    if (!followCurrent) {
+      let area = this.area[0];
+      let localPosition = area.worldToLocal(this.position);
+      debug = localPosition;
+      followCurrent = createVector(
+        0,
+        localPosition.y > 0 ? 1 * area.homeDirection : -1 * area.homeDirection,
+      );
+      followCurrent.rotate(-this.area[0].rotation);
+    }
+
+    followCurrent.limit(this.maxForce);
+    followCurrent.mult(
+      this.alignmentFactor +
+        this.avoidPlayerFactor +
+        this.cohesionFactor +
+        this.separationFactor,
+    );
+    // followCurrent.setMag(this.maxSpeed);
+    // this.velocity = followCurrent.copy();
+    this.acceleration.add(followCurrent);
+    return;
+  }
+
   /**
    * Keeps the boid bounded within the area it currently belongs to.
    * When multiple areas overlap, they get desactivated so that the boid can go from one to another.
@@ -331,38 +365,39 @@ class Boid {
     return fleePlayer;
   }
 
-  followPlayer() {
+  decideGoHome() {
     let distance = p5.Vector.dist(this.position, player.position);
-    let followPlayer = createVector(0, 0);
+    // let followPlayer = createVector(0, 0);
     // boosts the boid's maxSpeed to flee from the player
-    if (distance > 500) {
-      if (distance !== 0) {
-        this.playerBonusSpeed += 1;
-      } else {
-        this.playerBonusSpeed = this.maxPlayerBonusSpeed;
-      }
+    if (distance > 500) this.goHome();
+    // {
+    //   if (distance !== 0) {
+    //     this.playerBonusSpeed += 1;
+    //   } else {
+    //     this.playerBonusSpeed = this.maxPlayerBonusSpeed;
+    //   }
 
-      // TODO: decide what this should be
-      let limit =
-        0.0 * this.maxPlayerBonusSpeed +
-        this.maxPlayerBonusSpeed *
-          1 *
-          min(1, this.inverseLerp(1000, 1100, distance));
-      // this.playerBonusSpeed += 2; // divide fieldOfViewRadius by two in that case
+    //   // TODO: decide what this should be
+    //   let limit =
+    //     0.0 * this.maxPlayerBonusSpeed +
+    //     this.maxPlayerBonusSpeed *
+    //       1 *
+    //       min(1, this.inverseLerp(1000, 1100, distance));
+    //   // this.playerBonusSpeed += 2; // divide fieldOfViewRadius by two in that case
 
-      this.playerBonusSpeed = min(this.playerBonusSpeed, limit);
-      // more control
-    } else {
-      this.playerBonusSpeed > 0
-        ? (this.playerBonusSpeed *= 0.9)
-        : (this.playerBonusSpeed = 0);
-      return followPlayer;
-    }
-    followPlayer = p5.Vector.sub(this.position, player.position);
-    followPlayer.setMag(this.maxSpeed + this.playerBonusSpeed);
-    followPlayer.sub(this.velocity);
-    followPlayer.limit(this.maxForce);
-    return followPlayer;
+    //   this.playerBonusSpeed = min(this.playerBonusSpeed, limit);
+    //   // more control
+    // } else {
+    //   this.playerBonusSpeed > 0
+    //     ? (this.playerBonusSpeed *= 0.9)
+    //     : (this.playerBonusSpeed = 0);
+    //   return followPlayer;
+    // }
+    // followPlayer = p5.Vector.sub(this.position, player.position);
+    // followPlayer.setMag(this.maxSpeed + this.playerBonusSpeed);
+    // followPlayer.sub(this.velocity);
+    // followPlayer.limit(this.maxForce);
+    // return followPlayer;
   }
 
   inverseLerp(a, b, v) {

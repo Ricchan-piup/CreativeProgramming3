@@ -22,7 +22,7 @@ class GameManager {
     this.spawningInterval = 5000;
     this.enemyNumberNextWave = 5;
 
-    this.initialBoidNumber = 50;
+    this.initialBoidNumber = 150;
   }
 
   /**
@@ -52,10 +52,10 @@ class GameManager {
 
     activeNest = new Nest(home);
     // map.push()
-    let north = new Area(0, -700, 400, 800, 0);
-    let east = new Area(700, 0, 400, 800, PI / 2);
-    let south = new Area(0, 700, 400, 800, PI);
-    let west = new Area(-700, 0, 400, 800, -PI / 2);
+    let north = new Area(0, -800, 400, 1000, 0);
+    let east = new Area(800, 0, 400, 1000, PI / 2);
+    let south = new Area(0, 800, 400, 1000, PI);
+    let west = new Area(-800, 0, 400, 1000, -PI / 2);
 
     this.enemySpawningAreas.push(north);
     this.enemySpawningAreas.push(east);
@@ -72,14 +72,14 @@ class GameManager {
       area.adjacents.push(home);
     }
 
-    let northConnection = new Area(0, -700 - 400, 400, 1000, PI / 2);
-    let eastConnection = new Area(700 + 400, 0, 400, 1000, 0);
-    let southConnection = new Area(0, 700 + 400, 400, 1000, PI / 2);
-    let westConnection = new Area(-(700 + 400), 0, 400, 1000, 0);
-    let northEast = new Area(760, -760, 400, 1129, PI / 4);
-    let southEast = new Area(760, 760, 400, 1129, -PI / 4);
-    let southWest = new Area(-760, 760, 400, 1129, PI / 4);
-    let northWest = new Area(-760, -760, 400, 1129, -PI / 4);
+    let northConnection = new Area(0, -700 - 400, 400, 1000, -PI / 2, -1);
+    let eastConnection = new Area(700 + 400, 0, 400, 1000, 0, -1);
+    let southConnection = new Area(0, 700 + 400, 400, 1000, PI / 2, -1);
+    let westConnection = new Area(-(700 + 400), 0, 400, 1000, 0, -1);
+    let northEast = new Area(760, -760, 400, 1129, PI / 4, 1);
+    let southEast = new Area(760, 760, 400, 1129, -PI / 4, 1);
+    let southWest = new Area(-760, 760, 400, 1129, PI / 4, 1);
+    let northWest = new Area(-760, -760, 400, 1129, -PI / 4, 1);
 
     northConnection.adjacents.push(northEast);
     northConnection.adjacents.push(northWest);
@@ -155,10 +155,7 @@ class GameManager {
         push();
         translate(-player.position.x, -player.position.y); // shifts the "camera" so the player always stays at the center of the screen
         // draw the world
-        push();
-        noStroke(); // deletes the strokes to give the impression of one connected area
         this.worldMapDraw();
-        pop();
         // player
         player.update();
         player.draw();

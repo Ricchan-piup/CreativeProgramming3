@@ -11,6 +11,7 @@ class Area {
     areaWidth,
     areaHeight,
     rotation,
+    homeDirection = 0,
     areaColor = color(125, 125, 125),
   ) {
     this.center = createVector(centerX, centerY); // center of the area (where the diagonals meet)
@@ -23,12 +24,16 @@ class Area {
     this.adjacents = [];
 
     this.isHome = false;
+
+    this.homeDirection = homeDirection;
   }
 
   draw() {
     push();
+    noStroke(); // deletes the strokes to give the impression of one connected area
     translate(this.center.x, this.center.y);
     rotate(-this.rotation);
+    // fill(color(0, 0, 0, 0.5));
     fill(this.currentColor);
     rectMode(CENTER);
     rect(0, 0, this.width, this.height);

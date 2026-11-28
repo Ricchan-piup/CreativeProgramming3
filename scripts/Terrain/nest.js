@@ -8,7 +8,7 @@ class Nest extends Area {
     rotation = 0,
     areaColor = color(125, 200, 125),
   ) {
-    super(centerX, centerY, areaWidth, areaHeight, rotation, areaColor);
+    super(centerX, centerY, areaWidth, areaHeight, rotation, 0, areaColor);
 
     this.ACTIVE = 0;
     this.DEAD = 1;
