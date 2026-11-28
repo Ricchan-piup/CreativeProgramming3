@@ -43,8 +43,8 @@ class ItemManager {
    * destroy all the existing items.
    */
   destroyAllItems() {
-    for (let item of this.itemList.elements) {
-      item.consume();
+    for (let item of this.heavyItemList.elements) {
+      item.delete();
     }
   }
 }

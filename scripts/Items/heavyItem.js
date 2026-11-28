@@ -218,7 +218,7 @@ class HeavyItem {
     for (let boid of this.boids) {
       boid.enterState(boid.WANDERING);
     }
-    this.controlBoid.die(); // important, else this boid will stay in the flock
+    if (this.controlBoid) this.controlBoid.die(); // important, else this boid will stay in the flock
     itemManager.heavyItemList.removeElement(this);
   }
 }

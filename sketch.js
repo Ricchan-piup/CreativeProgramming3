@@ -2,6 +2,8 @@ var CANVAS;
 var CANVASWIDTH;
 var CANVASHEIGHT;
 
+let gameManager;
+
 let alignSlider,
   cohesionSlider,
   separationSlider,
@@ -10,7 +12,6 @@ let alignSlider,
   speedSlider,
   forceSlider,
   fieldOfView;
-
 let sliders = [];
 
 /* The main elements of the game */
@@ -21,7 +22,6 @@ let player;
 let boids; // flock containing all the boids in the game
 let enemies; // flock containing all the nemies in the game
 let itemManager; // manages all the items in the game
-
 let customFont;
 let debug = "";
 
@@ -38,7 +38,6 @@ async function setup() {
   createSliders();
 
   gameManager = new GameManager();
-  gameManager.setup();
 }
 
 function draw() {
@@ -85,6 +84,7 @@ function createSliders() {
  * DEBUGGING: press middle mouse button to place a dummy, right button to place an enemy
  */
 function mousePressed(event) {
+  if (gameManager.gameState != gameManager.GAMESTATES.Playing) return;
   if (event.button === 0) return;
   else if (event.button === 1)
     // spawn an enemy if mouse is in the canvas
@@ -119,8 +119,9 @@ function mousePressed(event) {
 /**
  * Use this to display messages for debugging.
  */
-function displayMessage(message, x, y, size, color) {
+function displayMessage(message, x, y, size, color, centered = false) {
   push();
+  if (centered) textAlign(CENTER, CENTER);
   fill(color);
   textSize(size);
   textFont(customFont);

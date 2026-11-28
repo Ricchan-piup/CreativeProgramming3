@@ -1,5 +1,12 @@
 class GameManager {
   constructor() {
+    this.GAMESTATES = {
+      MainMenu: 0,
+      Playing: 1,
+      GameOver: 2,
+    };
+    this.gameState = this.GAMESTATES.MainMenu;
+
     this.STATES = {
       Day: 0,
       Night: 1,
@@ -39,6 +46,7 @@ class GameManager {
 
   /* Helper functions for setup */
   worldMapSetup() {
+    this.worldMap = [];
     home = new Area(0, 0, 800, 800, 0);
     home.rotation = PI / 4;
 
@@ -136,57 +144,108 @@ class GameManager {
       return;
     }
 
-    switch (this.state) {
-      case this.STATES.Day: {
-        this.DayUpdate();
+    switch (this.gameState) {
+      case this.GAMESTATES.MainMenu: {
+        this.drawMainMenu();
         break;
       }
-      case this.STATES.Night: {
-        this.NightUpdate();
+
+      case this.GAMESTATES.Playing: {
+        background(51);
+        push();
+        translate(-player.position.x, -player.position.y); // shifts the "camera" so the player always stays at the center of the screen
+        // draw the world
+        push();
+        noStroke(); // deletes the strokes to give the impression of one connected area
+        this.worldMapDraw();
+        pop();
+        // player
+        player.update();
+        player.draw();
+        // enemies
+        for (let enemy of enemies.elements) {
+          enemy.update(boids);
+          enemy.draw();
+        }
+        // items
+        // for (let item of itemManager.itemList.elements) {
+        //   item.draw();
+        // }
+        for (let heavyItem of itemManager.heavyItemList.elements) {
+          heavyItem.draw();
+        }
+        // for (let [boid, item] of itemManager.boidItemPairs) {
+        //   item.position = boid.position.copy();
+        // }
+        // boids
+        boids.updateDistances(); // update the distances between each boid
+        for (let boid of boids.elements) {
+          boid.update(boids, enemies);
+          boid.draw();
+        }
+        pop();
+
+        switch (this.state) {
+          case this.STATES.Day: {
+            this.DayUpdate();
+            break;
+          }
+          case this.STATES.Night: {
+            this.NightUpdate();
+            break;
+          }
+        }
+        break;
+      }
+
+      case this.GAMESTATES.GameOver: {
+        this.drawGameOver();
+        break;
+      }
+    }
+  }
+
+  drawMainMenu() {
+    push();
+    background(0);
+    if (keyIsPressed) {
+      this.EnterGameState(this.GAMESTATES.Playing);
+    }
+    displayMessage(
+      "PRESS ANY KEY TO START",
+      0,
+      0,
+      50,
+      color(255, 255, 255),
+      true,
+    );
+    pop();
+  }
+
+  drawGameOver() {
+    push();
+    background(0);
+    if (keyIsPressed) {
+      this.EnterGameState(this.GAMESTATES.MainMenu);
+    }
+    displayMessage("GAME OVER", 0, 0, 50, color(255, 255, 255), true);
+    pop();
+  }
+
+  EnterGameState(state) {
+    switch (state) {
+      case this.GAMESTATES.Playing: {
+        this.setup();
+      }
+
+      case this.GAMESTATES.GameOver: {
+      }
+
+      case this.GAMESTATES.MainMenu: {
       }
     }
 
-    background(51);
-    push();
-    translate(-player.position.x, -player.position.y); // shifts the "camera" so the player always stays at the center of the screen
-
-    // draw the world
-    push();
-    noStroke(); // deletes the strokes to give the impression of one connected area
-    this.worldMapDraw();
-    pop();
-
-    // player
-    player.update();
-    player.draw();
-
-    // enemies
-    for (let enemy of enemies.elements) {
-      enemy.update(boids);
-      enemy.draw();
-    }
-
-    // items
-    // for (let item of itemManager.itemList.elements) {
-    //   item.draw();
-    // }
-
-    for (let heavyItem of itemManager.heavyItemList.elements) {
-      heavyItem.draw();
-    }
-
-    // for (let [boid, item] of itemManager.boidItemPairs) {
-    //   item.position = boid.position.copy();
-    // }
-
-    // boids
-    boids.updateDistances(); // update the distances between each boid
-
-    for (let boid of boids.elements) {
-      boid.update(boids, enemies);
-      boid.draw();
-    }
-    pop();
+    this.gameState = state;
   }
 
   DayUpdate() {}
