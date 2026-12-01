@@ -20,33 +20,26 @@ class GameManager {
     this.waveCounter = 5;
     this.spawningTimer = 0;
     this.spawningInterval = 5000;
-    this.enemyNumberNextWave = 1;
+    this.enemyNumberNextWave = 5;
 
     this.initialBoidNumber = 10;
 
     this.startOfNight = 0;
     this.startOfDay = 0;
     this.darknessProgress = 0;
-    this.darknessProgressSpeed = 20
+    this.darknessProgressDuration = 1;
   }
-
 
   /**
    * Set up every game elements at the begining of the game
    */
   setup() {
-    if (DEBUG) {
-      for (let i = 0; i < 1; i++) {
-        snakes.push(new snakeEnemy(30));
-        snakes[i].setup();
-      }
-      return;
-    }
     this.worldMapSetup();
     player = new Player(home);
     this.boidSetup();
     this.itemSetup();
     enemies = new Flock();
+    clock = new Clock(width / 2 - 100, -height / 2 + 100, 100);
     this.EnterState(this.STATES.Night);
   }
 
@@ -114,8 +107,6 @@ class GameManager {
         if (!neighbour.adjacents.includes(area)) neighbour.adjacents.push(area);
       }
     }
-
-    // this.SpawnEnemy();
   }
 
   worldMapDraw() {
@@ -210,7 +201,7 @@ class GameManager {
             break;
           }
         }
-        this.drawDarkness()
+        this.drawDarkness();
         push();
         shader(dayPostProcessShader);
         blendMode(MULTIPLY);
@@ -220,8 +211,9 @@ class GameManager {
         ]);
         fill(0);
         rectMode(CENTER);
-        rect(0, 0, width);
+        rect(0, 0, width + 10, height + 10);
         pop();
+        clock.draw();
 
         break;
       }
@@ -277,7 +269,7 @@ class GameManager {
   }
 
   DayUpdate() {
-    this.updateBrightnessProgress()
+    this.updateBrightnessProgress();
   }
 
   NightUpdate() {
@@ -305,16 +297,22 @@ class GameManager {
     if (this.darknessProgress === 1) return;
     // time Elapsed since beginning of night in seconds
     let timeElapsed = (millis() - this.startOfNight) / 1000;
-    this.darknessProgress = min(lerp(0, 1, timeElapsed / this.darknessProgressSpeed*1), 1);
+    this.darknessProgress = min(
+      lerp(0, 1, (timeElapsed / this.darknessProgressDuration) * 1),
+      1,
+    );
   }
 
   updateBrightnessProgress() {
     if (this.darknessProgress === 0) return;
     // time Elapsed since beginning of night in seconds
     let timeElapsed = (millis() - this.startOfDay) / 1000;
-    this.darknessProgress = max(lerp(1, 0, timeElapsed / this.darknessProgressSpeed*2), 0);
+    this.darknessProgress = max(
+      lerp(1, 0, (timeElapsed / this.darknessProgressDuration) * 2),
+      0,
+    );
   }
- 
+
   drawDarkness() {
     push();
     shader(nightPostProcessShader);
@@ -323,10 +321,13 @@ class GameManager {
       player.position.x,
       player.position.y,
     ]);
-    nightPostProcessShader.setUniform("progress", 0.5-0.5*cos(this.darknessProgress*PI));
+    nightPostProcessShader.setUniform(
+      "progress",
+      0.5 - 0.5 * cos(this.darknessProgress * PI),
+    );
     fill(0);
     rectMode(CENTER);
-    rect(0, 0, width+10);
+    rect(0, 0, width + 10, height + 10);
     pop();
   }
 
@@ -358,16 +359,12 @@ class GameManager {
     );
   }
 
+  // create variants to be sure to showcase all kinds of spiders
   createRandomSpider(x, y) {
     let size = random(10, 60);
-    let firstPartLength = random(10, 100);
-    let secondPartLengthLength = random(10, 100);
+    let firstPartLength = random(10, 50);
+    let secondPartLengthLength = random(10, 50);
 
-    let totalLength = firstPartLength + secondPartLengthLength;
-
-    //TODO: refactor this
-    // big spider have longer slow steps, small spiders faster small ones
-    // this makes some of the targets unreachable but creates more kinds of spiders
     let targetVerticalOffset = random(
       0,
       (secondPartLengthLength + firstPartLength) * 0.9,
@@ -377,7 +374,7 @@ class GameManager {
     let max = sqrt(
       sq(firstPartLength + secondPartLengthLength) - sq(targetVerticalOffset),
     );
-    // this constrain is made so that only spider that have their body higher than their legs can be made
+    // this constrain is made so that only spider that have their body standing higher than their feet can be made
     if (firstPartLength > secondPartLengthLength) {
       let min = sqrt(
         sq(firstPartLength) - sq(secondPartLengthLength - targetVerticalOffset),
@@ -386,6 +383,9 @@ class GameManager {
     } else {
       targetHorizontalOffset = random(0, max);
     }
+
+    // this makes spawn a lot of funny spiders
+    // targetHorizontalOffset = 1;
 
     return new Creature(
       x,
@@ -404,7 +404,7 @@ class GameManager {
 
     switch (state) {
       case this.STATES.Day: {
-        this.startOfDay = millis()
+        this.startOfDay = millis();
         itemManager.destroyAllItems();
         itemManager.spawnPickUps(30);
         this.enemyNumberNextWave += 2;

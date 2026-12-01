@@ -11,6 +11,7 @@ let nightPostProcessShader;
 const TILING = 250;
 
 let gameManager;
+let clock;
 
 let alignSlider,
   cohesionSlider,
