@@ -2,6 +2,14 @@ var CANVAS;
 var CANVASWIDTH;
 var CANVASHEIGHT;
 
+let groundTexture;
+let stoneTexture;
+let groundShader;
+let dayPostProcessShader;
+let nightPostProcessShader;
+
+const TILING = 250;
+
 let gameManager;
 
 let alignSlider,
@@ -31,6 +39,17 @@ let snakes = [];
 async function setup() {
   // initialize the canvas and load the font
   customFont = await loadFont("./assets/Roboto/static/Roboto-Regular.ttf");
+  groundTexture = await loadImage("assets/Textures/dirt.png");
+  groundShader = await loadShader("assets/basic.vert", "assets/ground.frag");
+  dayPostProcessShader = await loadShader(
+    "assets/basic.vert",
+    "assets/dayPostPro.frag",
+  );
+  nightPostProcessShader = await loadShader(
+    "assets/basic.vert",
+    "assets/nightPostPro.frag",
+  );
+
   CANVASWIDTH = windowWidth;
   CANVASHEIGHT = windowHeight;
   CANVAS = createCanvas(CANVASWIDTH, CANVASHEIGHT, WEBGL);
@@ -86,34 +105,12 @@ function createSliders() {
 function mousePressed(event) {
   if (gameManager.gameState != gameManager.GAMESTATES.Playing) return;
   if (event.button === 0) return;
-  else if (event.button === 1)
-    // spawn an enemy if mouse is in the canvas
-    new Enemy(
-      enemies,
-      createVector(
-        mouseX - width / 2 + player.position.x,
-        mouseY - height / 2 + player.position.y,
-      ),
-      15,
-      1000,
-      30,
-      color(255, 100, 100),
-      true,
-    );
-  else {
-    new Enemy(
-      enemies,
-      createVector(
-        mouseX - width / 2 + player.position.x,
-        mouseY - height / 2 + player.position.y,
-      ),
-      15,
-      50,
-      30,
-      color(255, 100, 100),
-      false,
-    );
-  }
+
+  let x = mouseX - width / 2 + player.position.x;
+  let y = mouseY - height / 2 + player.position.y;
+
+  if (event.button === 1) gameManager.SpawnEnemyAtPosition(x, y, false);
+  else gameManager.SpawnEnemyAtPosition(x, y, true);
 }
 
 /**

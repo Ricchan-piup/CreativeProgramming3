@@ -20,10 +20,16 @@ class GameManager {
     this.waveCounter = 5;
     this.spawningTimer = 0;
     this.spawningInterval = 5000;
-    this.enemyNumberNextWave = 5;
+    this.enemyNumberNextWave = 1;
 
-    this.initialBoidNumber = 150;
+    this.initialBoidNumber = 10;
+
+    this.startOfNight = 0;
+    this.startOfDay = 0;
+    this.darknessProgress = 0;
+    this.darknessProgressSpeed = 20
   }
+
 
   /**
    * Set up every game elements at the begining of the game
@@ -41,7 +47,7 @@ class GameManager {
     this.boidSetup();
     this.itemSetup();
     enemies = new Flock();
-    this.EnterState(this.STATES.Day);
+    this.EnterState(this.STATES.Night);
   }
 
   /* Helper functions for setup */
@@ -113,8 +119,19 @@ class GameManager {
   }
 
   worldMapDraw() {
+    push();
+    shader(groundShader);
+    groundShader.setUniform("playerOffset", [
+      player.position.x,
+      player.position.y,
+    ]);
+    groundShader.setUniform("uTexture", groundTexture);
+    groundShader.setUniform("uTileSize", TILING);
+    noStroke();
     for (let area of worldMap) area.draw();
     home.draw();
+    pop();
+
     activeNest.draw();
     activeNest.update();
   }
@@ -135,14 +152,14 @@ class GameManager {
    * Update and draw every game elements
    */
   draw() {
-    if (DEBUG) {
-      background(51);
-      for (let snake of snakes) {
-        snake.update();
-        snake.draw();
-      }
-      return;
-    }
+    // if (DEBUG) {
+    //   background(0);
+    //   for (let snake of snakes) {
+    //     snake.update();
+    //     snake.draw();
+    //   }
+    //   return;
+    // }
 
     switch (this.gameState) {
       case this.GAMESTATES.MainMenu: {
@@ -151,8 +168,8 @@ class GameManager {
       }
 
       case this.GAMESTATES.Playing: {
-        background(51);
         push();
+        background(20);
         translate(-player.position.x, -player.position.y); // shifts the "camera" so the player always stays at the center of the screen
         // draw the world
         this.worldMapDraw();
@@ -180,10 +197,11 @@ class GameManager {
           boid.update(boids, enemies);
           boid.draw();
         }
-        pop();
 
+        pop();
         switch (this.state) {
           case this.STATES.Day: {
+            // draw Post Process
             this.DayUpdate();
             break;
           }
@@ -192,6 +210,19 @@ class GameManager {
             break;
           }
         }
+        this.drawDarkness()
+        push();
+        shader(dayPostProcessShader);
+        blendMode(MULTIPLY);
+        dayPostProcessShader.setUniform("playerOffset", [
+          player.position.x,
+          player.position.y,
+        ]);
+        fill(0);
+        rectMode(CENTER);
+        rect(0, 0, width);
+        pop();
+
         break;
       }
 
@@ -245,15 +276,20 @@ class GameManager {
     this.gameState = state;
   }
 
-  DayUpdate() {}
+  DayUpdate() {
+    this.updateBrightnessProgress()
+  }
 
   NightUpdate() {
+    this.updateDarknessProgress();
+    debug = this.darknessProgress;
+    if (this.darknessProgress < 1) return;
+
     // end of night when all enemies are dead and no more enemies spawning
     let enemiesAlive = enemies.elements.length;
     if (this.waveCounter === 0 && enemiesAlive === 0) {
       this.EnterState(this.STATES.Day);
     }
-
     // enemies stop spawning when the waveCounter reaches 0
     if (this.waveCounter < 1) return;
 
@@ -265,17 +301,102 @@ class GameManager {
     }
   }
 
+  updateDarknessProgress() {
+    if (this.darknessProgress === 1) return;
+    // time Elapsed since beginning of night in seconds
+    let timeElapsed = (millis() - this.startOfNight) / 1000;
+    this.darknessProgress = min(lerp(0, 1, timeElapsed / this.darknessProgressSpeed*1), 1);
+  }
+
+  updateBrightnessProgress() {
+    if (this.darknessProgress === 0) return;
+    // time Elapsed since beginning of night in seconds
+    let timeElapsed = (millis() - this.startOfDay) / 1000;
+    this.darknessProgress = max(lerp(1, 0, timeElapsed / this.darknessProgressSpeed*2), 0);
+  }
+ 
+  drawDarkness() {
+    push();
+    shader(nightPostProcessShader);
+    blendMode(MULTIPLY);
+    nightPostProcessShader.setUniform("playerOffset", [
+      player.position.x,
+      player.position.y,
+    ]);
+    nightPostProcessShader.setUniform("progress", 0.5-0.5*cos(this.darknessProgress*PI));
+    fill(0);
+    rectMode(CENTER);
+    rect(0, 0, width+10);
+    pop();
+  }
+
   SpawnEnemy() {
     let area = random(this.enemySpawningAreas);
     let x = random(-area.width / 2, area.width / 2);
     let y = random(0, area.height / 2);
 
     if (abs(area.rotation) === PI / 2) y *= -1; // handles the east and west area to force y to be in the half that's closest to the center
-
     let position = createVector(x, y);
     position = area.localToWorld(position);
+    console.log("hello");
+    let visual = this.createRandomSpider(position.x, position.y);
+    new Enemy(visual, enemies, position, 20, 50, 30, color(255, 100, 100));
+  }
 
-    new Enemy(enemies, position, 20, 50, 30, color(255, 100, 100));
+  SpawnEnemyAtPosition(x, y, isDummy = false) {
+    let position = createVector(x, y);
+    let visual = this.createRandomSpider(x, y);
+    new Enemy(
+      visual,
+      enemies,
+      position,
+      20,
+      50,
+      30,
+      color(255, 100, 100),
+      isDummy,
+    );
+  }
+
+  createRandomSpider(x, y) {
+    let size = random(10, 60);
+    let firstPartLength = random(10, 100);
+    let secondPartLengthLength = random(10, 100);
+
+    let totalLength = firstPartLength + secondPartLengthLength;
+
+    //TODO: refactor this
+    // big spider have longer slow steps, small spiders faster small ones
+    // this makes some of the targets unreachable but creates more kinds of spiders
+    let targetVerticalOffset = random(
+      0,
+      (secondPartLengthLength + firstPartLength) * 0.9,
+    );
+    let targetHorizontalOffset;
+
+    let max = sqrt(
+      sq(firstPartLength + secondPartLengthLength) - sq(targetVerticalOffset),
+    );
+    // this constrain is made so that only spider that have their body higher than their legs can be made
+    if (firstPartLength > secondPartLengthLength) {
+      let min = sqrt(
+        sq(firstPartLength) - sq(secondPartLengthLength - targetVerticalOffset),
+      );
+      targetHorizontalOffset = random(min, max);
+    } else {
+      targetHorizontalOffset = random(0, max);
+    }
+
+    return new Creature(
+      x,
+      y,
+      size,
+      0,
+      firstPartLength,
+      secondPartLengthLength,
+      targetVerticalOffset,
+      targetHorizontalOffset,
+    );
   }
 
   EnterState(state) {
@@ -283,7 +404,7 @@ class GameManager {
 
     switch (state) {
       case this.STATES.Day: {
-        debug = "day";
+        this.startOfDay = millis()
         itemManager.destroyAllItems();
         itemManager.spawnPickUps(30);
         this.enemyNumberNextWave += 2;
@@ -294,6 +415,8 @@ class GameManager {
       }
 
       case this.STATES.Night: {
+        this.startOfNight = millis();
+        this.darknessProgress = 0;
         this.waveCounter = this.enemyNumberNextWave;
         this.spawningInterval -= this.spawningInterval > 2 ? 1 : 0;
         debug = "night";

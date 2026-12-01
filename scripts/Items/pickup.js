@@ -1,3 +1,5 @@
+//TODO: delete this
+
 class PickUp {
   constructor(position, size, color) {
     this.position = position;

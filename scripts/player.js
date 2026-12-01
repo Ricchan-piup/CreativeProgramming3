@@ -22,7 +22,6 @@ class Player {
   draw() {
     circle(this.position.x, this.position.y, 30);
     noFill();
-    circle(this.position.x, this.position.y, 1000);
   }
 
   keyBoardInput() {

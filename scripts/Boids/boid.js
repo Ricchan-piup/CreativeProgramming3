@@ -100,11 +100,6 @@ class Boid {
     avoidPlayer.mult(this.avoidPlayerFactor);
     this.acceleration.add(avoidPlayer);
 
-    // stay withing 1000 units of the player;
-    this.decideGoHome();
-    // followPlayer.mult(this.avoidPlayerFactor);
-    // this.acceleration.add(followPlayer);
-
     if (this.state === this.FIGHTING) {
       this.fightUpdate();
     } else {
@@ -304,10 +299,7 @@ class Boid {
         this.cohesionFactor +
         this.separationFactor,
     );
-    // followCurrent.setMag(this.maxSpeed);
-    // this.velocity = followCurrent.copy();
     this.acceleration.add(followCurrent);
-    return;
   }
 
   /**
@@ -363,41 +355,6 @@ class Boid {
     fleePlayer.sub(this.velocity);
     fleePlayer.limit(this.maxForce);
     return fleePlayer;
-  }
-
-  decideGoHome() {
-    let distance = p5.Vector.dist(this.position, player.position);
-    // let followPlayer = createVector(0, 0);
-    // boosts the boid's maxSpeed to flee from the player
-    if (distance > 500) this.goHome();
-    // {
-    //   if (distance !== 0) {
-    //     this.playerBonusSpeed += 1;
-    //   } else {
-    //     this.playerBonusSpeed = this.maxPlayerBonusSpeed;
-    //   }
-
-    //   // TODO: decide what this should be
-    //   let limit =
-    //     0.0 * this.maxPlayerBonusSpeed +
-    //     this.maxPlayerBonusSpeed *
-    //       1 *
-    //       min(1, this.inverseLerp(1000, 1100, distance));
-    //   // this.playerBonusSpeed += 2; // divide fieldOfViewRadius by two in that case
-
-    //   this.playerBonusSpeed = min(this.playerBonusSpeed, limit);
-    //   // more control
-    // } else {
-    //   this.playerBonusSpeed > 0
-    //     ? (this.playerBonusSpeed *= 0.9)
-    //     : (this.playerBonusSpeed = 0);
-    //   return followPlayer;
-    // }
-    // followPlayer = p5.Vector.sub(this.position, player.position);
-    // followPlayer.setMag(this.maxSpeed + this.playerBonusSpeed);
-    // followPlayer.sub(this.velocity);
-    // followPlayer.limit(this.maxForce);
-    // return followPlayer;
   }
 
   inverseLerp(a, b, v) {

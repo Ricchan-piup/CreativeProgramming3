@@ -1,5 +1,6 @@
 class Enemy {
   constructor(
+    visual,
     flock,
     initialPos,
     maxSpeed,
@@ -37,12 +38,15 @@ class Enemy {
     this.isDummy = isDummy;
 
     this.hp = new HealthBar(this, maxHealth);
+    this.visual = visual;
   }
 
   draw() {
     push();
     fill(this.currentColor);
-    circle(this.position.x, this.position.y, this.size);
+    // Use this to debug
+    // circle(this.position.x, this.position.y, this.size);
+    this.visual.draw();
     this.hp.update();
     this.hp.draw();
     pop();
@@ -68,7 +72,8 @@ class Enemy {
           this.enterState(this.TARGET_BOID);
         this.seekTarget();
         this.tryAttackingTarget();
-        this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime));
+
+        this.moveEnemy();
         break;
       }
 
@@ -84,6 +89,11 @@ class Enemy {
     }
   }
 
+  moveEnemy() {
+    let movement = p5.Vector.mult(this.velocity, 1 / deltaTime);
+    this.position.add(movement);
+    this.visual.move(movement);
+  }
   // Modifies the Velocity of the enemy to go in direction of its target at maxSpeed
   seekTarget() {
     if (this.target === null) return;
@@ -126,16 +136,28 @@ class Enemy {
 
     switch (state) {
       case this.ATTACKING: {
-        this.target.hp.takeDamage(1);
         // setTimeout usually execute the passed function in the global scope, so the this keyword becomes window
         // using .bind(this) makes it execute the function in the scope specified as the parameter (this in this case)
         // another method is to use an arrow function. () => {}
         // setTimeout(this.enterState.bind(this), this.attackTime, this.CHASING)
+        if (this.target === this.activeNest)
+          this.visual.attack(this.target.center, 0.25);
+        else this.visual.attack(this.target.position, 0.25);
+
         setTimeout(() => {
-          this.enterState(
-            this.target === activeNest ? this.TARGET_NEST : this.TARGET_BOID,
-          );
-        }, this.attackCooldown);
+          this.target.hp.takeDamage(1);
+        }, 250);
+
+        setTimeout(
+          () => {
+            this.enterState(
+              this.target === activeNest ? this.TARGET_NEST : this.TARGET_BOID,
+            );
+          },
+          this.target === activeNest
+            ? this.attackCooldown * 2
+            : this.attackCooldown,
+        );
         break;
       }
 
