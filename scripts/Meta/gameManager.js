@@ -14,21 +14,21 @@ class GameManager {
     };
     this.state;
 
-    this.dayDuration = 30 * 1000;
+    this.dayDuration = 90 * 1000;
     this.dayTimer;
 
     this.enemySpawningAreas = [];
-    this.waveCounter = 5;
+    this.waveCounter = 2;
     this.spawningTimer = 0;
     this.spawningInterval = 5000;
-    this.enemyNumberNextWave = 5;
+    this.enemyNumberNextWave = 0;
 
-    this.initialBoidNumber = 10;
+    this.initialBoidNumber = 1;
 
     this.startOfNight = 0;
     this.startOfDay = 0;
     this.darknessProgress = 0;
-    this.darknessProgressDuration = 1;
+    this.darknessProgressDuration = 20;
     this.maxSize = 30;
   }
 
@@ -51,7 +51,7 @@ class GameManager {
     home = new Area(0, 0, 800, 800, 0);
     home.rotation = PI / 4;
 
-    activeNest = new Nest(home);
+    activeNest = new Nest(home, 100);
     // map.push()
     let north = new Area(0, -800, 400, 1000, 0);
     let east = new Area(800, 0, 400, 1000, PI / 2);

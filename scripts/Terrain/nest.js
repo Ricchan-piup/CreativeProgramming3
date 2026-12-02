@@ -1,6 +1,7 @@
 class Nest extends Area {
   constructor(
     area,
+    hp,
     centerX = 0,
     centerY = 0,
     areaWidth = 100,
@@ -17,7 +18,7 @@ class Nest extends Area {
     this.area = area;
     this.position = this.center.copy();
 
-    this.hp = new HealthBar(this, 10);
+    this.hp = new HealthBar(this, hp);
 
     this.frames = [treeFrame1, treeFrame2];
     this.frameIndex = 0;

@@ -52,7 +52,7 @@ class Clock {
     fill(strokeColor * 0.1, strokeColor * 0.1, strokeColor * 0.1);
     ellipse(0, 0, this.clockDiameter, this.clockDiameter);
 
-    stroke(sqrt(strokeColor) * 0.8);
+    stroke(sqrt(strokeColor));
 
     // Second hand
     push();

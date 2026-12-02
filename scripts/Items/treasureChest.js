@@ -7,7 +7,7 @@ class TreasureChest extends HeavyItem {
     this.frameIndex = 0;
     this.animationTimer = 0;
 
-    this.weight = 1; // TODO: change this
+    this.weight = 20; // TODO: change this
     this.isTreasureChest = true;
   }
 
