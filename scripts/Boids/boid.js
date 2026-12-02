@@ -26,12 +26,12 @@ class Boid {
     flock.addElement(this);
 
     // parameters for flock behaviour
-    this.alignmentFactor = 0; // how much the boid align with the rest of its flock
-    this.cohesionFactor = 0; // how much the boid cohede with the rest of its flock
-    this.separationFactor = 0; // how much the boids avoids packing with the rest of its flock
-    this.noiseFactor = 0;
-    this.avoidPlayerFactor = 0;
-    this.maxForce = 0;
+    this.alignmentFactor = 10; // how much the boid align with the rest of its flock
+    this.cohesionFactor = 30; // how much the boid cohede with the rest of its flock
+    this.separationFactor = 70; // how much the boids avoids packing with the rest of its flock
+    this.noiseFactor = 15;
+    this.avoidPlayerFactor = 120;
+    this.maxForce = 0.5;
 
     // position, velocity and acceleration
     this.position = createVector(initialPositionX, initialPositionY);
@@ -39,7 +39,7 @@ class Boid {
     this.acceleration = createVector(0, 0);
 
     // stats
-    this.maxSpeed = 10;
+    this.maxSpeed = 20;
     this.playerBonusSpeed = 0; // this is used to increase the velocity of the boid when the player gets to close / alternatively distance between boids and player can also be used but this gives a smoother acceleration
     this.maxPlayerBonusSpeed = 55;
     this.boundariesBonusSpeed = 1; // this is used to bring back boids inside the boundaries when they go off bound
@@ -90,7 +90,7 @@ class Boid {
       return;
     }
 
-    this.updateSliderValues();
+    // this.updateSliderValues();
     this.acceleration.mult(0);
     this.attackCooldown -= deltaTime; // update cooldown for boid attack
 

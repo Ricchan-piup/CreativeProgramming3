@@ -24,8 +24,6 @@ class Player {
 
   draw() {
     this.visual.draw();
-    circle(this.position.x, this.position.y, 30);
-    // noFill();
   }
 
   keyBoardInput() {

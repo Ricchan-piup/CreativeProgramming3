@@ -21,7 +21,7 @@ class InvisibleBoid extends Boid {
   }
 
   update(boidFlock, enemyFlock) {
-    this.updateSliderValues();
+    // this.updateSliderValues();
     this.acceleration.mult(0);
     this.attackCooldown -= deltaTime; // update cooldown for boid attack
 

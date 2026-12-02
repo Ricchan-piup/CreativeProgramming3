@@ -69,7 +69,7 @@ class LilGuy {
       );
     }
 
-    this.color = "green";
+    this.color = noArms ? "white" : "green";
     this.currentColor = color(150, 255, 150);
     this.isPlayer = noArms;
     this.frameIndex = noArms
@@ -80,9 +80,12 @@ class LilGuy {
       this.currentColor = this.color;
     }, 500);
     this.strokeWeight = strokeWeight;
-
     this.animationTimer = 0;
     this.randomOffset = 0;
+
+    if (this.isPlayer) {
+      this.playerFrames = [playerImage1, playerImage2];
+    }
   }
 
   update() {
@@ -128,15 +131,13 @@ class LilGuy {
 
   draw() {
     this.masterLegs.draw();
-    if (!this.isPlayer) {
-      this.animationTimer += deltaTime;
-      if (this.animationTimer >= 250) {
-        this.animationTimer %= 250;
-        this.currentFrameIndex =
-          this.currentFrameIndex === this.frameIndex
-            ? this.frameIndex + 1
-            : this.frameIndex;
-      }
+    this.animationTimer += deltaTime;
+    if (this.animationTimer >= 250) {
+      this.animationTimer %= 250;
+      this.currentFrameIndex =
+        this.currentFrameIndex === this.frameIndex
+          ? this.frameIndex + 1
+          : this.frameIndex;
     }
 
     push();
@@ -144,14 +145,18 @@ class LilGuy {
     fill(this.currentColor);
     circle(this.visualPosition.x, this.visualPosition.y, this.size);
     imageMode(CENTER);
+
+    let scaling = this.isPlayer ? 2 : 3;
+
     image(
-      lilGuyImages[this.currentFrameIndex],
+      (this.isPlayer ? this.playerFrames : lilGuyImages)[
+        this.currentFrameIndex
+      ],
       this.visualPosition.x,
       this.visualPosition.y,
-      this.size * 3,
-      this.size * 3,
+      this.size * scaling,
+      this.size * scaling,
     );
-
     pop();
   }
 

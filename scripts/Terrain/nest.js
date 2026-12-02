@@ -18,9 +18,10 @@ class Nest extends Area {
     this.position = this.center.copy();
 
     this.hp = new HealthBar(this, 10);
-    this.images = [treeFrame1, treeFrame2];
-    this.imageIndex = 0;
-    this.animationTimer = 0;
+
+    this.frames = [treeFrame1, treeFrame2];
+    this.frameIndex = 0;
+    this.animationTimer = 250;
   }
 
   update() {
@@ -32,6 +33,13 @@ class Nest extends Area {
   draw() {
     // super.draw();
     this.hp.draw(-200);
+    if (this.animationTimer < 0) {
+      this.animationTimer = 250;
+      this.frameIndex = (1 + this.frameIndex) % this.frames.length;
+    }
+    this.animationTimer -= deltaTime;
+    imageMode(CENTER);
+    image(this.frames[this.frameIndex], 0, -256 / 2, 256 * 1.5, 256 * 1.5);
   }
 
   createBoid() {

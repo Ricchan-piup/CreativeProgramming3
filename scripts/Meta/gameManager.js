@@ -28,10 +28,6 @@ class GameManager {
     this.startOfDay = 0;
     this.darknessProgress = 0;
     this.darknessProgressDuration = 1;
-
-    this.frames = [treeFrame1, treeFrame2];
-    this.frameIndex = 0;
-    this.animationTimer = 250;
   }
 
   /**
@@ -184,13 +180,6 @@ class GameManager {
         // draw the world
         this.worldMapDraw();
 
-        if (this.animationTimer < 0) {
-          this.animationTimer = 250;
-          this.frameIndex = (1 + this.frameIndex) % this.frames.length;
-        }
-        this.animationTimer -= deltaTime;
-        imageMode(CENTER);
-        image(this.frames[this.frameIndex], 0, -256 / 2, 256 * 1.5, 256 * 1.5);
         // player
 
         player.update();

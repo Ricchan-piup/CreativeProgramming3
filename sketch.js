@@ -11,6 +11,9 @@ let nightPostProcessShader;
 let treeFrame1;
 let treeFrame2;
 
+let playerImage1;
+let playerImage2;
+
 let lilGuyImages = [];
 
 const TILING = 250;
@@ -49,12 +52,12 @@ async function setup() {
   treeFrame1 = await loadImage("./assets/Images/Tree0.png");
   treeFrame2 = await loadImage("./assets/Images/Tree1.png");
 
-  playerFrame1 = await loadImage("./assets/Images/player0000.png");
-  playerFrame1 = await loadImage("./assets/Images/player0001.png");
+  playerImage1 = await loadImage("./assets/Images/player0000.png");
+  playerImage2 = await loadImage("./assets/Images/player0001.png");
 
   // loads all the lil guys faces in the array
   lilGuyImages = await Promise.all(
-    Array.from({ length: 22 }, (_, index) =>
+    Array.from({ length: 24 }, (_, index) =>
       loadImage(`./assets/Images/frame${String(index).padStart(4, "0")}.png`),
     ),
   );
@@ -75,7 +78,7 @@ async function setup() {
   CANVASHEIGHT = windowHeight;
   CANVAS = createCanvas(CANVASWIDTH, CANVASHEIGHT, WEBGL);
   CANVAS.style("display", "block");
-  createSliders();
+  // createSliders();
 
   gameManager = new GameManager();
 }
@@ -83,14 +86,14 @@ async function setup() {
 function draw() {
   // DEBUGGING
   gameManager.draw();
-  displaySliderTitles();
-  displayMessage(
-    debug,
-    width / 2 - 500,
-    -height / 2 + 200,
-    15,
-    color(255, 80, 80),
-  );
+  // displaySliderTitles();
+  // displayMessage(
+  //   debug,
+  //   width / 2 - 500,
+  //   -height / 2 + 200,
+  //   15,
+  //   color(255, 80, 80),
+  // );
 }
 
 function createSliders() {
