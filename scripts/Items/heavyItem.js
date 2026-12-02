@@ -46,6 +46,17 @@ class HeavyItem {
     fill(this.color);
     translate(this.position.x, this.position.y);
     circle(0, 0, this.size);
+    if (this.carryingBoids > 0 && this.carryingBoids < this.weight) {
+      debug = this.carryingBoids + "/" + this.weight;
+      let str = this.carryingBoids + "/" + this.weight;
+      push();
+      fill("white");
+      textSize(40);
+      textFont(customFont);
+      textAlign(CENTER, CENTER);
+      text(str, 0, -this.size / 2 - 30);
+      pop();
+    }
     pop();
     // draw all the boids around it
     for (let boid of this.boids) {

@@ -34,6 +34,7 @@ class Nest extends Area {
 
   draw() {
     // super.draw();
+    push();
     this.hp.draw(-200);
     if (this.animationTimer < 0) {
       this.animationTimer = 250;
@@ -44,6 +45,7 @@ class Nest extends Area {
     debug = this.tintSignal;
     if (this.tintSignal) tint(200, 50, 50, 200);
     image(this.frames[this.frameIndex], 0, -256 / 2, 256 * 1.5, 256 * 1.5);
+    pop();
   }
 
   createBoid() {

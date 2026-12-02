@@ -13,7 +13,7 @@ class GameManager {
     };
     this.state;
 
-    this.dayDuration = 1000 * 1000;
+    this.dayDuration = 30 * 1000;
     this.dayTimer;
 
     this.enemySpawningAreas = [];

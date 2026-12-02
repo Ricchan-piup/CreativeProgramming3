@@ -2,7 +2,7 @@ class Clock {
   constructor(x, y, radius, marginX = 20, marginY = 20) {
     this.position = createVector(x, y);
 
-    this.radius = radius;
+    this.radius = radius * 1.2;
     this.margin = createVector(marginX, marginY);
 
     this.secondsRadius = radius * 0.71;
@@ -34,19 +34,25 @@ class Clock {
       -(height / 2 - this.radius - this.margin.y),
     );
 
+    // Calculate angle for each hand
+    let secondAngle = map(
+      millis() - gameManager.startOfDay,
+      0,
+      gameManager.dayDuration,
+      0,
+      360,
+    );
+
     // Draw the clock background
+    let strokeColor = lerp(255, 0, secondAngle / 360);
+
     noStroke();
-    fill(20, 20, 20);
-    ellipse(0, 0, this.clockDiameter + 25, this.clockDiameter + 25);
-    fill(1, 1, 1);
+    fill(strokeColor * 0.1, strokeColor * 0.1, strokeColor * 0.1);
+    // ellipse(0, 0, this.clockDiameter + 25, this.clockDiameter + 25);
+    fill(strokeColor * 0.1, strokeColor * 0.1, strokeColor * 0.1);
     ellipse(0, 0, this.clockDiameter, this.clockDiameter);
 
-    // Calculate angle for each hand
-    let secondAngle = map(millis(), 0, 60 * 1000, 0, 360);
-    let minuteAngle = map(minute(), 0, 60, 0, 360);
-    let hourAngle = map(hour(), 0, 12, 0, 360);
-
-    stroke(255);
+    stroke(sqrt(strokeColor) * 0.8);
 
     // Second hand
     push();
@@ -58,9 +64,9 @@ class Clock {
     // Tick markers around perimeter of clock
     push();
     strokeWeight(2);
-    for (let ticks = 0; ticks < 12; ticks += 1) {
+    for (let ticks = 0; ticks < 15; ticks += 1) {
       point(0, -this.secondsRadius);
-      rotate(30);
+      rotate(24);
     }
     pop();
     pop();

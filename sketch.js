@@ -14,6 +14,9 @@ let treeFrame2;
 let playerImage1;
 let playerImage2;
 
+let treasureFrame1;
+let trasureFrame2;
+
 let lilGuyImages = [];
 
 const TILING = 250;
@@ -47,13 +50,16 @@ let snakes = [];
 
 async function setup() {
   // initialize the canvas and load the font
-  customFont = await loadFont("./assets/Roboto/static/Roboto-Regular.ttf");
+  customFont = await loadFont("./assets/Roboto/static/OMORI_GAME.ttf");
 
   treeFrame1 = await loadImage("./assets/Images/Tree0.png");
   treeFrame2 = await loadImage("./assets/Images/Tree1.png");
 
   playerImage1 = await loadImage("./assets/Images/player0000.png");
   playerImage2 = await loadImage("./assets/Images/player0001.png");
+
+  treasureFrame1 = await loadImage("./assets/Images/treasure0000.png");
+  treasureFrame2 = await loadImage("./assets/Images/treasure0001.png");
 
   // loads all the lil guys faces in the array
   lilGuyImages = await Promise.all(

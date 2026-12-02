@@ -1,0 +1,1 @@
+class TreasureChest extends HeavyItem {}
