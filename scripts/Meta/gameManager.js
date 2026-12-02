@@ -4,6 +4,7 @@ class GameManager {
       MainMenu: 0,
       Playing: 1,
       GameOver: 2,
+      Victory: 3,
     };
     this.gameState = this.GAMESTATES.MainMenu;
 
@@ -152,6 +153,7 @@ class GameManager {
   itemSetup() {
     itemManager = new ItemManager();
     itemManager.spawnPickUps(30);
+    itemManager.spawnTreasureChest();
   }
 
   /**
@@ -241,6 +243,11 @@ class GameManager {
         this.drawGameOver();
         break;
       }
+
+      case this.GAMESTATES.Victory: {
+        this.drawVictory();
+        break;
+      }
     }
   }
 
@@ -263,11 +270,35 @@ class GameManager {
 
   drawGameOver() {
     push();
-    background(0);
-    if (keyIsPressed) {
+    // background(0);
+    if (keyIsDown("Enter")) {
       this.EnterGameState(this.GAMESTATES.MainMenu);
     }
-    displayMessage("GAME OVER", 0, 0, 50, color(255, 255, 255), true);
+    displayMessage(
+      "GAME OVER\n Press Enter to restart",
+      0,
+      0,
+      50,
+      color(255, 255, 255),
+      true,
+    );
+    pop();
+  }
+
+  drawVictory() {
+    push();
+    // background(0);
+    if (keyIsDown("Enter")) {
+      this.EnterGameState(this.GAMESTATES.MainMenu);
+    }
+    displayMessage(
+      "You won! Congratulations!\n You and all the boids are rich now!\nPress Enter to restart",
+      0,
+      0,
+      50,
+      color(255, 255, 255),
+      true,
+    );
     pop();
   }
 
@@ -275,12 +306,6 @@ class GameManager {
     switch (state) {
       case this.GAMESTATES.Playing: {
         this.setup();
-      }
-
-      case this.GAMESTATES.GameOver: {
-      }
-
-      case this.GAMESTATES.MainMenu: {
       }
     }
 

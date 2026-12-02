@@ -39,12 +39,25 @@ class ItemManager {
     }
   }
 
+  /** Spawn the treasure chest that the player must collect to win*/
+  spawnTreasureChest() {
+    let randomIndex = random(0, 3);
+    let area = worldMap.at(worldMap.length - 1 - randomIndex);
+    console.log(area);
+    this.heavyItemList.addElement(
+      area.spawnTreasureChest(
+        random(-area.width / 2, area.width / 2),
+        random(-area.height / 2, area.height / 2),
+      ),
+    );
+  }
+
   /**
    * destroy all the existing items.
    */
   destroyAllItems() {
     for (let item of this.heavyItemList.elements) {
-      item.delete();
+      if (!item.isTreasureChest) item.delete();
     }
   }
 }

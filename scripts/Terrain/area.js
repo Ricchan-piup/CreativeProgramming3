@@ -241,4 +241,17 @@ class Area {
     else weight = 20;
     return new HeavyItem(worldPosition, weight, color(250, 250, 100));
   }
+
+  spawnTreasureChest(localPositionX, localPositionY) {
+    if (
+      abs(localPositionX) > this.width / 2 ||
+      abs(localPositionY) > this.height > 2
+    )
+      console.log("object out of bound");
+    let worldPosition = this.localToWorld(
+      createVector(localPositionX, localPositionY),
+    );
+
+    return new TreasureChest(createVector(100, 0), null, color(250, 250, 100));
+  }
 }
