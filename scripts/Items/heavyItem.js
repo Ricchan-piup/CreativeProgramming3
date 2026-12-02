@@ -58,15 +58,12 @@ class HeavyItem {
    * This makes it look like the boids are transporting the structure
    */
   moveStructure() {
-    let velocity = p5.Vector.mult(
-      this.controlBoid.velocity.copy(),
-      1 / deltaTime,
-    );
-    this.position.add(velocity);
+    let velocity = this.controlBoid.velocity.copy();
+    this.position.add(p5.Vector.mult(velocity, 1 / deltaTime));
     for (let boid of this.boids) {
       boid.area = this.controlBoid.area.slice(); //TODO: Optimize this (it prevents the boid from flying back to the are where it picked up the item when it drops it)
       boid.velocity = velocity.copy(); // copy the velocity for the rotation of the boids to all be the same
-      boid.position.add(velocity);
+      boid.moveBoid();
     }
   }
 
@@ -132,7 +129,9 @@ class HeavyItem {
    */
   placeBoidAroundItem(boid) {
     let i = floor(random(0, this.boidPositions.length));
-    boid.position = this.boidPositions[i].copy();
+    let newPosition = this.boidPositions[i].copy();
+    boid.position = newPosition;
+    boid.visual.setBodyPosition(newPosition.x, newPosition.y);
     this.boidPositions.splice(i, 1);
     this.boids.push(boid);
   }

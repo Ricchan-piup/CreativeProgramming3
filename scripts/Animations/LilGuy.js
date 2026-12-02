@@ -1,4 +1,4 @@
-class Creature {
+class LilGuy {
   constructor(
     x,
     y,
@@ -8,6 +8,7 @@ class Creature {
     secondPartLength,
     targetVerticalOffset,
     targetHorizontalOffset,
+    strokeWeight,
   ) {
     // Having a real position and a visual position allows me to seperate animation and movement logic
     this.realPosition = createVector(x, y); // VERY USEFUL FOR ANIMATIONS
@@ -15,16 +16,7 @@ class Creature {
 
     this.velocity = createVector(5, 0);
     this.acceleration = createVector(0, 0);
-    this.maxSpeed = 60;
-    this.maxForce = 0.1;
-    this.wanderingAngle = 0;
-
     this.size = size;
-
-    this.legs = [];
-
-    // this.legs.push(new PairOfLegs(x, y, size, 30, (2 * PI) / 6, true));
-    // this.legs.push(new PairOfLegs(x, y, size, 30, PI / 6, false));
 
     this.masterLegs = new PairOfLegs(
       x,
@@ -32,12 +24,13 @@ class Creature {
       size,
       -PI / 4,
       legSpeed,
-      firstPartLength,
-      secondPartLength,
+      firstPartLength / 2,
+      secondPartLength / 2,
       targetVerticalOffset,
       targetHorizontalOffset,
       false,
       true,
+      strokeWeight,
     );
 
     this.masterLegs.slaveLegs.push(
@@ -45,7 +38,7 @@ class Creature {
         x,
         y,
         size,
-        -PI / 8,
+        PI / 3,
         legSpeed,
         firstPartLength,
         secondPartLength,
@@ -53,40 +46,16 @@ class Creature {
         targetHorizontalOffset,
         true,
         false,
-      ),
-    );
-    this.masterLegs.slaveLegs.push(
-      new PairOfLegs(
-        x,
-        y,
-        size,
-        0,
-        legSpeed,
-        firstPartLength,
-        secondPartLength,
-        targetVerticalOffset,
-        targetHorizontalOffset,
-        false,
-        false,
-      ),
-    );
-    this.masterLegs.slaveLegs.push(
-      new PairOfLegs(
-        x,
-        y,
-        size,
-        PI / 8,
-        legSpeed,
-        firstPartLength,
-        secondPartLength,
-        targetVerticalOffset,
-        targetHorizontalOffset,
-        true,
-        false,
+        strokeWeight,
       ),
     );
 
-    this.limbLength = firstPartLength;
+    this.color = "green";
+    this.currentColor = color(150, 255, 150);
+    setTimeout(() => {
+      this.currentColor = this.color;
+    }, 500);
+    this.strokeWeight = strokeWeight;
   }
 
   update() {
@@ -132,9 +101,16 @@ class Creature {
 
   draw() {
     this.masterLegs.draw();
+    push();
+    strokeWeight(this.strokeWeight);
+    fill(this.currentColor);
     circle(this.visualPosition.x, this.visualPosition.y, this.size);
+    pop();
   }
 
+  /**
+   * Use this to ANIMATE, this will set the visual position to (x, y) but the real position will remain unchanged
+   */
   setBodyPosition(x, y) {
     let newPosition = createVector(x, y);
     this.visualPosition = newPosition;
@@ -188,48 +164,44 @@ class Creature {
     }
   }
 
-  /**
-   * Compute and return a noise vector to be added to acceleration
-   *
-   * @returns a vector that adds smooth noise to the boid movement
-   */
-  wandering() {
-    let angularAcceleration = random(-0.5, 0.5);
-    this.wanderingAngle += angularAcceleration;
-    let direction = p5.Vector.setMag(this.velocity, 50);
-    // do something
-    let nextPosition = p5.Vector.add(this.realPosition, direction);
-    let noise = createVector(
-      10 * cos(this.wanderingAngle),
-      10 * sin(this.wanderingAngle),
-    );
-    let recalculatedNextPosition = p5.Vector.add(nextPosition, noise);
-    // use the following to debug
-    let desiredVelocity = p5.Vector.sub(
-      recalculatedNextPosition,
-      this.realPosition,
-    ).setMag(this.velocity.mag());
-    let steering = p5.Vector.sub(desiredVelocity, this.velocity);
-    steering.limit(this.maxForce);
+  static createRandomLilGuy(x, y) {
+    let size = random(15, 30);
+    let firstPartLength = random(10, 20);
+    let secondPartLengthLength = random(10, 20);
 
-    push();
-    noFill();
-    circle(nextPosition.x, nextPosition.y, 50);
-    line(
-      nextPosition.x,
-      nextPosition.y,
-      recalculatedNextPosition.x,
-      recalculatedNextPosition.y,
-    );
-    line(
-      this.realPosition.x,
-      this.realPosition.y,
-      this.realPosition.x + desiredVelocity.x,
-      this.realPosition.y + desiredVelocity.y,
-    );
-    circle(nextPosition.x, nextPosition.y, 10);
-    pop();
+    let targetVerticalOffset = random(
+      (secondPartLengthLength + firstPartLength) * 0.5,
 
-    return steering;
+      (secondPartLengthLength + firstPartLength) * 0.9,
+    );
+    let targetHorizontalOffset;
+
+    let max = sqrt(
+      sq(firstPartLength + secondPartLengthLength) - sq(targetVerticalOffset),
+    );
+    // this constrain is made so that only spider that have their body standing higher than their feet can be made
+    if (firstPartLength > secondPartLengthLength) {
+      let min = sqrt(
+        sq(firstPartLength) - sq(secondPartLengthLength - targetVerticalOffset),
+      );
+      targetHorizontalOffset = random(min, max);
+    } else {
+      targetHorizontalOffset = random(0, max);
+    }
+
+    // this makes spawn a lot of funny spiders
+    // targetHorizontalOffset = 1;
+
+    return new LilGuy(
+      x,
+      y,
+      size,
+      0,
+      firstPartLength,
+      secondPartLengthLength,
+      targetVerticalOffset,
+      targetHorizontalOffset,
+      3,
+    );
   }
 }

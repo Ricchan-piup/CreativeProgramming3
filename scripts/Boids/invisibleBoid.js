@@ -67,4 +67,13 @@ class InvisibleBoid extends Boid {
   draw() {
     return;
   }
+
+  moveBoid() {
+    // update the position of the boid
+    let movement = p5.Vector.mult(this.velocity, 1 / deltaTime);
+    this.position.add(movement);
+    for (let projectile of this.projectiles.elements) {
+      projectile.update();
+    }
+  }
 }

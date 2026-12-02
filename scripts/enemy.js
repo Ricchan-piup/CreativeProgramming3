@@ -63,7 +63,8 @@ class Enemy {
         if (this.target === null) this.enterState(this.WANDERING);
         this.seekTarget();
         this.tryAttackingTarget();
-        this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime));
+
+        this.moveEnemy();
         break;
       }
 

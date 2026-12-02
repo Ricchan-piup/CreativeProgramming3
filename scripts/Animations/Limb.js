@@ -1,5 +1,12 @@
 class Limb {
-  constructor(root, numJoints, firstPartLength, secondPartLength, angle = 0) {
+  constructor(
+    root,
+    numJoints,
+    firstPartLength,
+    secondPartLength,
+    angle = 0,
+    strokeWeight = 5,
+  ) {
     this.root = root;
     this.target = createVector(width / 3, 100);
     this.segments = [];
@@ -14,6 +21,8 @@ class Limb {
     }
     this.totalLength = sum;
     this.angle = angle;
+
+    this.strokeWeight = strokeWeight;
   }
 
   update() {
@@ -59,8 +68,9 @@ class Limb {
 
   draw() {
     this.update();
+    push();
     stroke(5);
-    strokeWeight(5);
+    strokeWeight(this.strokeWeight || 5);
     let previous = this.segments[0].position.copy();
     let next;
     // circle(previous.x, previous.y, 20);
@@ -70,5 +80,6 @@ class Limb {
       line(previous.x, previous.y, next.x, next.y);
       // circle(next.x, next.y, 20);
     }
+    pop();
   }
 }

@@ -11,6 +11,7 @@ class PairOfLegs {
     targetHorizontalOffset,
     invertedLegs,
     master,
+    strokeWeight = null,
   ) {
     this.position = createVector(x, y);
 
@@ -48,6 +49,7 @@ class PairOfLegs {
       secondPartLength,
       // angle,
       0,
+      strokeWeight,
     );
 
     let leftTarget = createVector(
@@ -69,6 +71,7 @@ class PairOfLegs {
       secondPartLength,
       // -angle,
       0,
+      strokeWeight,
     );
 
     // let rightTargetOffset = createVector(positionRightX, positionY);
@@ -137,6 +140,8 @@ class PairOfLegs {
     this.leftLeg.root.add(movement);
     this.rightLeg.root.add(movement);
 
+    // this.screenWrap();
+
     if (!this.master) return;
 
     for (let legs of this.slaveLegs) {
@@ -147,37 +152,42 @@ class PairOfLegs {
     // right now Im just waiting and it works great this way
     if (this.nextLeg === this.LEFT) {
       if (this.leftLegMoveCheck()) {
-        for (let legs of this.slaveLegs) {
-          if (legs.invertedLegs)
-            legs.rightLeg.target = legs.rightLegFindNextPosition(dx, dy);
-          else legs.leftLeg.target = legs.leftLegFindNextPosition(dx, dy);
-        }
-        this.previousBodyPosition = this.position.copy();
-        let leftTargetCorrected = this.leftLegFindNextPosition(dx, dy);
-        this.leftLeg.target = leftTargetCorrected.copy();
-        this.nextLeg = -1;
-        setTimeout(() => {
-          this.nextLeg = this.RIGHT;
-        }, this.legSpeed);
+        this.moveLeftLeg(dx, dy);
       }
     } else if (this.nextLeg === this.RIGHT) {
       if (this.rightLegMoveCheck()) {
-        for (let legs of this.slaveLegs) {
-          if (!legs.invertedLegs)
-            legs.rightLeg.target = legs.rightLegFindNextPosition(dx, dy);
-          else legs.leftLeg.target = legs.leftLegFindNextPosition(dx, dy);
-        }
-        this.previousBodyPosition = this.position.copy();
-        let rightTargetCorrected = this.rightLegFindNextPosition(dx, dy);
-        this.rightLeg.target = rightTargetCorrected.copy();
-        this.nextLeg = -1;
-        setTimeout(() => {
-          this.nextLeg = this.LEFT;
-        }, this.legSpeed);
+        this.moveRightLeg(dx, dy);
       }
     }
     // // debugging purposes
-    this.DebugLegMovement(dx, dy);
+    // this.DebugLegMovement(dx, dy);
+  }
+
+  screenWrap() {
+    if (this.position.x < 0) this.position.x = width;
+    else if (this.position.x > width) this.position.x = 0;
+    if (this.position.y < 0) this.position.y = height;
+    else if (this.position.y > height) this.position.y = 0;
+
+    if (this.leftLeg.root.x < 0) this.leftLeg.root.x = width;
+    else if (this.leftLeg.root.x > width) this.leftLeg.root.x = 0;
+    if (this.leftLeg.root.y < 0) this.leftLeg.root.y = height;
+    else if (this.leftLeg.root.y > height) this.leftLeg.root.y = 0;
+
+    if (this.rightLeg.root.x < 0) this.rightLeg.root.x = width;
+    else if (this.rightLeg.root.x > width) this.rightLeg.root.x = 0;
+    if (this.rightLeg.root.y < 0) this.rightLeg.root.y = height;
+    else if (this.rightLeg.root.y > height) this.rightLeg.root.y = 0;
+
+    if (this.leftNextTarget.x < 0) this.leftNextTarget.x = width;
+    else if (this.leftNextTarget.x > width) this.leftNextTarget.x = 0;
+    if (this.leftNextTarget.y < 0) this.leftNextTarget.y = height;
+    else if (this.leftNextTarget.y > height) this.leftNextTarget.y = 0;
+
+    if (this.rightNextTarget.x < 0) this.rightNextTarget.x = width;
+    else if (this.rightNextTarget.x > width) this.rightNextTarget.x = 0;
+    if (this.rightNextTarget.y < 0) this.rightNextTarget.y = height;
+    else if (this.rightNextTarget.y > height) this.rightNextTarget.y = 0;
   }
 
   DebugLegMovement(dx, dy) {
@@ -284,5 +294,82 @@ class PairOfLegs {
       this.previousBodyPosition.dist(this.position) >
         min(this.firstPartLength, 50) || rightHand.x < rightShoulder.x
     );
+  }
+
+  moveLeftLeg(dx, dy) {
+    let newTarget = this.leftLegFindNextPosition(dx, dy);
+    let speed = mag(dx, dy);
+    let movementAmplitude = newTarget.dist(this.leftLeg.target);
+
+    // the duration of the animation is greater when the movement is bigger or when the spider is slower
+    let animationDuration = (0.1 * movementAmplitude) / 20 / speed; // the factors were chosen after trial and error, aiming to make any kind of spider look good
+
+    this.animateLeg(this.leftLeg, newTarget, animationDuration);
+
+    if (!this.master) return;
+
+    this.previousBodyPosition = this.position.copy();
+    this.nextLeg = -1;
+
+    for (let legs of this.slaveLegs) {
+      if (legs.invertedLegs) legs.moveRightLeg(dx, dy);
+      else legs.moveLeftLeg(dx, dy);
+    }
+
+    setTimeout(() => {
+      this.nextLeg = this.RIGHT;
+    }, animationDuration);
+  }
+
+  moveRightLeg(dx, dy) {
+    let newTarget = this.rightLegFindNextPosition(dx, dy);
+
+    let speed = mag(dx, dy);
+    let movementAmplitude = newTarget.dist(this.rightLeg.target);
+
+    let animationDuration = (0.1 * movementAmplitude) / 20 / speed;
+
+    this.animateLeg(this.rightLeg, newTarget, animationDuration);
+
+    if (!this.master) return;
+
+    this.previousBodyPosition = this.position.copy();
+    this.nextLeg = -1;
+
+    for (let legs of this.slaveLegs) {
+      if (legs.invertedLegs) legs.moveLeftLeg(dx, dy);
+      else legs.moveRightLeg(dx, dy);
+    }
+
+    setTimeout(() => {
+      this.nextLeg = this.LEFT;
+    }, animationDuration);
+  }
+
+  animateLeg(leg, target, animationDuration) {
+    const fps = getTargetFrameRate();
+    let origin = leg.target.copy(); // read only DONT MODIF
+    let progress = 0;
+
+    // bind gives the this context to the interval
+    let intervalID = setInterval(forward.bind(this), 1000 / fps);
+
+    //TODO: make a function with this
+    function forward() {
+      // compute difference before moving
+      let newPosition = p5.Vector.lerp(
+        origin,
+        target,
+        // progress,
+        sq(-0.5 * cos(progress * PI) + 0.5), // smoothing in and out with a cosine wave
+      );
+      leg.target = newPosition;
+      progress += 1 / (fps * animationDuration);
+      progress = min(1, progress);
+      if (progress === 1) {
+        leg.target = target;
+        clearInterval(intervalID);
+      }
+    }
   }
 }

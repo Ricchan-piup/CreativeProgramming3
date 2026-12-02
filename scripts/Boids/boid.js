@@ -7,6 +7,7 @@ class Boid {
     colour = null,
     base = 10,
     height = 20,
+    visual,
   ) {
     // state machine
     this.WANDERING = 0;
@@ -58,6 +59,7 @@ class Boid {
     this.base = base;
     this.height = height;
     this.size = height;
+    this.visual = visual;
 
     this.color =
       colour || color(random(0, 255), random(0, 255), random(0, 255));
@@ -119,8 +121,14 @@ class Boid {
     );
     this.velocity.setMag(justifiedMagnitude);
     if (this.attacking) this.velocity.setMag(0);
+    this.moveBoid();
+  }
+
+  moveBoid() {
     // update the position of the boid
-    this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime));
+    let movement = p5.Vector.mult(this.velocity, 1 / deltaTime);
+    this.position.add(movement);
+    this.visual.move(movement);
     for (let projectile of this.projectiles.elements) {
       projectile.update();
     }
@@ -130,20 +138,8 @@ class Boid {
    * display the boid
    */
   draw() {
-    push();
-    translate(this.position.x, this.position.y);
-    let theta = this.velocity.heading() + PI / 2;
-    rotate(theta);
-    fill(this.currentColor);
-    triangle(
-      0,
-      -this.height / 2,
-      -this.base / 2,
-      this.height / 2,
-      this.base / 2,
-      this.height / 2,
-    );
-    pop();
+    this.visual.draw();
+    circle(this.position.x, this.position.y, 10);
     for (let projectile of this.projectiles.elements) {
       projectile.draw();
     }
@@ -471,6 +467,10 @@ class Boid {
    */
   enterState(state) {
     if (this.state === this.CARRYING) {
+      // put the boid back where it really is
+      let realPosition = this.visual.realPosition.copy();
+      this.position = realPosition.copy();
+      this.visual.setBodyPosition(realPosition.x, realPosition.y);
       setTimeout(() => {
         this.canCollect = true;
       }, 1000);

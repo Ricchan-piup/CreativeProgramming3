@@ -39,12 +39,20 @@ class Nest extends Area {
       ),
     );
 
+    let randomLilGuy = LilGuy.createRandomLilGuy(
+      initialPosition.x,
+      initialPosition.y,
+    );
+
     new Boid(
       initialPosition.x,
       initialPosition.y,
       boids,
       home,
       color(120, 255, 120),
+      randomLilGuy.size,
+      randomLilGuy.size,
+      randomLilGuy,
     );
   }
 

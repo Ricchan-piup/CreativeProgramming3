@@ -40,7 +40,7 @@ class GameManager {
     this.itemSetup();
     enemies = new Flock();
     clock = new Clock(width / 2 - 100, -height / 2 + 100, 100);
-    this.EnterState(this.STATES.Night);
+    this.EnterState(this.STATES.Day);
   }
 
   /* Helper functions for setup */
@@ -129,8 +129,23 @@ class GameManager {
 
   boidSetup() {
     boids = new Flock();
+
     for (let i = 0; i < this.initialBoidNumber; i++) {
-      new Boid(0, 0, boids, home, color(120, 255, 120));
+      let x = random(-100, 100);
+      let y = random(-100, 100);
+
+      let lilGuy = LilGuy.createRandomLilGuy(x, y);
+
+      new Boid(
+        x,
+        y,
+        boids,
+        home,
+        color(120, 255, 120),
+        lilGuy.size,
+        lilGuy.size,
+        lilGuy,
+      );
     }
   }
 
@@ -340,13 +355,13 @@ class GameManager {
     let position = createVector(x, y);
     position = area.localToWorld(position);
     console.log("hello");
-    let visual = this.createRandomSpider(position.x, position.y);
+    let visual = Spider.createRandomSpider(position.x, position.y);
     new Enemy(visual, enemies, position, 20, 50, 30, color(255, 100, 100));
   }
 
   SpawnEnemyAtPosition(x, y, isDummy = false) {
     let position = createVector(x, y);
-    let visual = this.createRandomSpider(x, y);
+    let visual = Spider.createRandomSpider(x, y);
     new Enemy(
       visual,
       enemies,
@@ -356,46 +371,6 @@ class GameManager {
       30,
       color(255, 100, 100),
       isDummy,
-    );
-  }
-
-  // create variants to be sure to showcase all kinds of spiders
-  createRandomSpider(x, y) {
-    let size = random(10, 60);
-    let firstPartLength = random(10, 50);
-    let secondPartLengthLength = random(10, 50);
-
-    let targetVerticalOffset = random(
-      0,
-      (secondPartLengthLength + firstPartLength) * 0.9,
-    );
-    let targetHorizontalOffset;
-
-    let max = sqrt(
-      sq(firstPartLength + secondPartLengthLength) - sq(targetVerticalOffset),
-    );
-    // this constrain is made so that only spider that have their body standing higher than their feet can be made
-    if (firstPartLength > secondPartLengthLength) {
-      let min = sqrt(
-        sq(firstPartLength) - sq(secondPartLengthLength - targetVerticalOffset),
-      );
-      targetHorizontalOffset = random(min, max);
-    } else {
-      targetHorizontalOffset = random(0, max);
-    }
-
-    // this makes spawn a lot of funny spiders
-    // targetHorizontalOffset = 1;
-
-    return new Creature(
-      x,
-      y,
-      size,
-      0,
-      firstPartLength,
-      secondPartLengthLength,
-      targetVerticalOffset,
-      targetHorizontalOffset,
     );
   }
 
