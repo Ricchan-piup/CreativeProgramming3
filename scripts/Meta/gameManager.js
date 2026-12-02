@@ -29,6 +29,7 @@ class GameManager {
     this.startOfDay = 0;
     this.darknessProgress = 0;
     this.darknessProgressDuration = 1;
+    this.maxSize = 30;
   }
 
   /**
@@ -152,7 +153,7 @@ class GameManager {
 
   itemSetup() {
     itemManager = new ItemManager();
-    itemManager.spawnPickUps(30);
+    itemManager.spawnPickUps(10);
     itemManager.spawnTreasureChest();
   }
 
@@ -274,6 +275,11 @@ class GameManager {
     if (keyIsDown("Enter")) {
       this.EnterGameState(this.GAMESTATES.MainMenu);
     }
+    push();
+    fill(25, 25, 25, 10);
+    rectMode(CENTER);
+    rect(0, 0, 600, 300);
+    pop();
     displayMessage(
       "GAME OVER\n Press Enter to restart",
       0,
@@ -291,6 +297,9 @@ class GameManager {
     if (keyIsDown("Enter")) {
       this.EnterGameState(this.GAMESTATES.MainMenu);
     }
+    fill(25, 25, 25, 10);
+    rectMode(CENTER);
+    rect(0, 0, 600, 300);
     displayMessage(
       "You won! Congratulations!\n You and all the boids are rich now!\nPress Enter to restart",
       0,
@@ -384,7 +393,11 @@ class GameManager {
     let position = createVector(x, y);
     position = area.localToWorld(position);
     console.log("hello");
-    let visual = Spider.createRandomSpider(position.x, position.y);
+    let visual = Spider.createRandomSpider(
+      position.x,
+      position.y,
+      this.maxSize,
+    );
     new Enemy(visual, enemies, position, 20, 50, 30, color(255, 100, 100));
   }
 
@@ -410,8 +423,10 @@ class GameManager {
       case this.STATES.Day: {
         this.startOfDay = millis();
         itemManager.destroyAllItems();
-        itemManager.spawnPickUps(30);
+        itemManager.spawnPickUps(10);
         this.enemyNumberNextWave += 2;
+        this.maxSize += 10;
+        this.maxSize = min(100, this.maxSize);
         setTimeout(() => {
           this.EnterState(this.STATES.Night);
         }, this.dayDuration);

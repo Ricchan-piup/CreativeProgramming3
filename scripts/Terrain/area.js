@@ -236,9 +236,9 @@ class Area {
     let weight;
     let t = random(0, 0.9);
     if (t < 0.5) weight = 1;
-    else if (t < 0.75) weight = 5;
-    else if (t < 0.85) weight = 10;
-    else weight = 20;
+    else if (t < 0.8) weight = 2;
+    else if (t < 0.95) weight = 5;
+    else weight = 10;
     return new HeavyItem(worldPosition, weight, color(250, 250, 100));
   }
 
@@ -252,6 +252,6 @@ class Area {
       createVector(localPositionX, localPositionY),
     );
 
-    return new TreasureChest(createVector(100, 0), null, color(250, 250, 100));
+    return new TreasureChest(worldPosition, null, color(250, 250, 100));
   }
 }

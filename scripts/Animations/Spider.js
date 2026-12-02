@@ -191,10 +191,10 @@ class Spider {
     }
   }
 
-  static createRandomSpider(x, y) {
+  static createRandomSpider(x, y, maxSize) {
     let size = random(10, 60);
-    let firstPartLength = random(10, 100);
-    let secondPartLengthLength = random(10, 100);
+    let firstPartLength = random(10, maxSize);
+    let secondPartLengthLength = random(10, maxSize);
 
     let targetVerticalOffset = random(
       0,

@@ -5,7 +5,16 @@ class HeavyItem {
     this.held = false;
 
     this.weight = weight;
-    this.size = lerp(25, 150, this.weight / 50); //TODO: give a different color to heavy objects.
+
+    if (this.weight === 1) {
+      this.size = 20;
+    } else if (this.weight === 2) {
+      this.size = 30;
+    } else if (this.weight === 5) {
+      this.size = 50;
+    } else if (this.weight === 10) {
+      this.size = 100;
+    }
 
     this.carryingBoids = 0;
     this.spawnedBoids = 0;
@@ -110,7 +119,7 @@ class HeavyItem {
 
       let distance = this.position.dist(boid.position);
       // check for collision
-      if (distance < this.size / 2) {
+      if (distance < this.size / 2 + boid.size / 2) {
         if (this.carryingBoids < 1)
           this.setBoidPositions(boid); // initialize the positions which other boids will occupy around the item
         else this.placeBoidAroundItem(boid); // choose a position around the item for this boid
