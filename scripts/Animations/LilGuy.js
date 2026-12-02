@@ -22,7 +22,7 @@ class LilGuy {
       x,
       y,
       size,
-      -PI / 4,
+      random(-PI / 3, 0),
       legSpeed,
       firstPartLength / 2,
       secondPartLength / 2,
@@ -170,27 +170,17 @@ class LilGuy {
     let secondPartLengthLength = random(10, 20);
 
     let targetVerticalOffset = random(
-      (secondPartLengthLength + firstPartLength) * 0.5,
+      (secondPartLengthLength + firstPartLength) * 0.1,
 
-      (secondPartLengthLength + firstPartLength) * 0.9,
+      (secondPartLengthLength + firstPartLength) * 0.4,
     );
+
     let targetHorizontalOffset;
 
-    let max = sqrt(
-      sq(firstPartLength + secondPartLengthLength) - sq(targetVerticalOffset),
+    targetHorizontalOffset = random(
+      (secondPartLengthLength + firstPartLength) * 0.6,
+      (secondPartLengthLength + firstPartLength) * 1,
     );
-    // this constrain is made so that only spider that have their body standing higher than their feet can be made
-    if (firstPartLength > secondPartLengthLength) {
-      let min = sqrt(
-        sq(firstPartLength) - sq(secondPartLengthLength - targetVerticalOffset),
-      );
-      targetHorizontalOffset = random(min, max);
-    } else {
-      targetHorizontalOffset = random(0, max);
-    }
-
-    // this makes spawn a lot of funny spiders
-    // targetHorizontalOffset = 1;
 
     return new LilGuy(
       x,

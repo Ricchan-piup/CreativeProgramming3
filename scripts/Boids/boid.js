@@ -139,7 +139,6 @@ class Boid {
    */
   draw() {
     this.visual.draw();
-    circle(this.position.x, this.position.y, 10);
     for (let projectile of this.projectiles.elements) {
       projectile.draw();
     }

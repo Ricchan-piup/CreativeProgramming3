@@ -22,7 +22,7 @@ class GameManager {
     this.spawningInterval = 5000;
     this.enemyNumberNextWave = 5;
 
-    this.initialBoidNumber = 10;
+    this.initialBoidNumber = 30;
 
     this.startOfNight = 0;
     this.startOfDay = 0;
