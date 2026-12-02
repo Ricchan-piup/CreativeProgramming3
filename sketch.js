@@ -87,13 +87,13 @@ function draw() {
   // DEBUGGING
   gameManager.draw();
   // displaySliderTitles();
-  // displayMessage(
-  //   debug,
-  //   width / 2 - 500,
-  //   -height / 2 + 200,
-  //   15,
-  //   color(255, 80, 80),
-  // );
+  displayMessage(
+    debug,
+    width / 2 - 500,
+    -height / 2 + 200,
+    15,
+    color(255, 80, 80),
+  );
 }
 
 function createSliders() {

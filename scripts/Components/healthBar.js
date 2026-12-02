@@ -31,6 +31,12 @@ class HealthBar {
       this.actor.die();
       this.dead = true;
     } else {
+      // signal that the tree should tint in white
+      if (this.actor === activeNest) {
+        this.actor.tintSignal = true;
+        setTimeout(() => (this.actor.tintSignal = false), 100);
+      }
+
       this.actor.currentColor = color(255, 255, 255);
       setTimeout(() => {
         this.actor.currentColor = this.actor.color;

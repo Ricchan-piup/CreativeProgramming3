@@ -22,6 +22,8 @@ class Nest extends Area {
     this.frames = [treeFrame1, treeFrame2];
     this.frameIndex = 0;
     this.animationTimer = 250;
+
+    this.tintSignal = false;
   }
 
   update() {
@@ -39,6 +41,8 @@ class Nest extends Area {
     }
     this.animationTimer -= deltaTime;
     imageMode(CENTER);
+    debug = this.tintSignal;
+    if (this.tintSignal) tint(200, 50, 50, 200);
     image(this.frames[this.frameIndex], 0, -256 / 2, 256 * 1.5, 256 * 1.5);
   }
 
