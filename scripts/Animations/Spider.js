@@ -132,7 +132,10 @@ class Spider {
 
   draw() {
     this.masterLegs.draw();
+    push();
+    strokeWeight(5);
     circle(this.visualPosition.x, this.visualPosition.y, this.size);
+    pop();
   }
 
   setBodyPosition(x, y) {

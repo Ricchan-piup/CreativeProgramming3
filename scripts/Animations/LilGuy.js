@@ -9,6 +9,7 @@ class LilGuy {
     targetVerticalOffset,
     targetHorizontalOffset,
     strokeWeight,
+    noArms = false,
   ) {
     // Having a real position and a visual position allows me to seperate animation and movement logic
     this.realPosition = createVector(x, y); // VERY USEFUL FOR ANIMATIONS
@@ -18,44 +19,70 @@ class LilGuy {
     this.acceleration = createVector(0, 0);
     this.size = size;
 
-    this.masterLegs = new PairOfLegs(
-      x,
-      y,
-      size,
-      random(-PI / 3, 0),
-      legSpeed,
-      firstPartLength / 2,
-      secondPartLength / 2,
-      targetVerticalOffset,
-      targetHorizontalOffset,
-      false,
-      true,
-      strokeWeight,
-    );
-
-    this.masterLegs.slaveLegs.push(
-      new PairOfLegs(
+    // for the boids
+    if (!noArms) {
+      this.masterLegs = new PairOfLegs(
         x,
         y,
         size,
-        PI / 3,
+        random(-PI / 4, 0),
+        legSpeed,
+        firstPartLength / 2,
+        secondPartLength / 2,
+        targetVerticalOffset,
+        targetHorizontalOffset,
+        false,
+        true,
+        strokeWeight,
+      );
+
+      this.masterLegs.slaveLegs.push(
+        new PairOfLegs(
+          x,
+          y,
+          size,
+          PI / 3,
+          legSpeed,
+          firstPartLength,
+          secondPartLength,
+          targetVerticalOffset,
+          targetHorizontalOffset,
+          true,
+          false,
+          strokeWeight,
+        ),
+      );
+    } else {
+      this.masterLegs = new PairOfLegs(
+        x,
+        y,
+        size,
+        PI / 8,
         legSpeed,
         firstPartLength,
         secondPartLength,
         targetVerticalOffset,
         targetHorizontalOffset,
-        true,
         false,
+        true,
         strokeWeight,
-      ),
-    );
+      );
+    }
 
     this.color = "green";
     this.currentColor = color(150, 255, 150);
+    this.isPlayer = noArms;
+    this.frameIndex = noArms
+      ? 0
+      : floor(random(lilGuyImages.length - 1) / 2) * 2;
+    this.currentFrameIndex = this.frameIndex;
     setTimeout(() => {
       this.currentColor = this.color;
     }, 500);
     this.strokeWeight = strokeWeight;
+
+    this.animationTimer = 0;
+    this.randomOffset = 0;
   }
 
   update() {
@@ -101,10 +128,30 @@ class LilGuy {
 
   draw() {
     this.masterLegs.draw();
+    if (!this.isPlayer) {
+      this.animationTimer += deltaTime;
+      if (this.animationTimer >= 250) {
+        this.animationTimer %= 250;
+        this.currentFrameIndex =
+          this.currentFrameIndex === this.frameIndex
+            ? this.frameIndex + 1
+            : this.frameIndex;
+      }
+    }
+
     push();
     strokeWeight(this.strokeWeight);
     fill(this.currentColor);
     circle(this.visualPosition.x, this.visualPosition.y, this.size);
+    imageMode(CENTER);
+    image(
+      lilGuyImages[this.currentFrameIndex],
+      this.visualPosition.x,
+      this.visualPosition.y,
+      this.size * 3,
+      this.size * 3,
+    );
+
     pop();
   }
 

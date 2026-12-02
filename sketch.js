@@ -8,6 +8,11 @@ let groundShader;
 let dayPostProcessShader;
 let nightPostProcessShader;
 
+let treeFrame1;
+let treeFrame2;
+
+let lilGuyImages = [];
+
 const TILING = 250;
 
 let gameManager;
@@ -40,8 +45,23 @@ let snakes = [];
 async function setup() {
   // initialize the canvas and load the font
   customFont = await loadFont("./assets/Roboto/static/Roboto-Regular.ttf");
-  groundTexture = await loadImage("assets/Textures/dirt.png");
-  groundShader = await loadShader("assets/basic.vert", "assets/ground.frag");
+
+  treeFrame1 = await loadImage("./assets/Images/Tree0.png");
+  treeFrame2 = await loadImage("./assets/Images/Tree1.png");
+
+  playerFrame1 = await loadImage("./assets/Images/player0000.png");
+  playerFrame1 = await loadImage("./assets/Images/player0001.png");
+
+  // loads all the lil guys faces in the array
+  lilGuyImages = await Promise.all(
+    Array.from({ length: 22 }, (_, index) =>
+      loadImage(`./assets/Images/frame${String(index).padStart(4, "0")}.png`),
+    ),
+  );
+
+  groundTexture = await loadImage("./assets/Textures/dirt.png");
+  groundShader = await loadShader("./assets/basic.vert", "assets/ground.frag");
+
   dayPostProcessShader = await loadShader(
     "assets/basic.vert",
     "assets/dayPostPro.frag",

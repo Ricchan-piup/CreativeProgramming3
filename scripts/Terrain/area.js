@@ -137,21 +137,23 @@ class Area {
    *
    * @param {*} player
    */
-  containPlayer(player) {
+  containPlayer(player, movement) {
     let localPlayerPosition = this.worldToLocal(player.position);
+    let collision = false;
 
-    if (localPlayerPosition.x < -this.width / 2) {
-      localPlayerPosition.x = -this.width / 2;
-    } else if (localPlayerPosition.x > this.width / 2) {
-      localPlayerPosition.x = this.width / 2;
+    if (
+      localPlayerPosition.x < -this.width / 2 + player.width / 2 ||
+      localPlayerPosition.x > this.width / 2 - player.width / 2 ||
+      localPlayerPosition.y < -this.height / 2 + player.width / 2 ||
+      localPlayerPosition.y > this.height / 2 - player.width / 2
+    )
+      collision = true;
+
+    if (collision) {
+      movement.mult(-1.1);
+      player.visual.move(movement);
+      player.position.add(movement);
     }
-
-    if (localPlayerPosition.y < -this.height / 2) {
-      localPlayerPosition.y = -this.height / 2;
-    } else if (localPlayerPosition.y > this.height / 2)
-      localPlayerPosition.y = this.height / 2;
-
-    player.position = this.localToWorld(localPlayerPosition);
   }
 
   /**

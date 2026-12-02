@@ -22,12 +22,16 @@ class GameManager {
     this.spawningInterval = 5000;
     this.enemyNumberNextWave = 5;
 
-    this.initialBoidNumber = 30;
+    this.initialBoidNumber = 10;
 
     this.startOfNight = 0;
     this.startOfDay = 0;
     this.darknessProgress = 0;
     this.darknessProgressDuration = 1;
+
+    this.frames = [treeFrame1, treeFrame2];
+    this.frameIndex = 0;
+    this.animationTimer = 250;
   }
 
   /**
@@ -179,7 +183,16 @@ class GameManager {
         translate(-player.position.x, -player.position.y); // shifts the "camera" so the player always stays at the center of the screen
         // draw the world
         this.worldMapDraw();
+
+        if (this.animationTimer < 0) {
+          this.animationTimer = 250;
+          this.frameIndex = (1 + this.frameIndex) % this.frames.length;
+        }
+        this.animationTimer -= deltaTime;
+        imageMode(CENTER);
+        image(this.frames[this.frameIndex], 0, -256 / 2, 256 * 1.5, 256 * 1.5);
         // player
+
         player.update();
         player.draw();
         // enemies
@@ -216,6 +229,7 @@ class GameManager {
             break;
           }
         }
+
         this.drawDarkness();
         push();
         shader(dayPostProcessShader);
@@ -224,6 +238,7 @@ class GameManager {
           player.position.x,
           player.position.y,
         ]);
+
         fill(0);
         rectMode(CENTER);
         rect(0, 0, width + 10, height + 10);

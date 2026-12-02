@@ -53,7 +53,7 @@ class HealthBar {
   draw(verticalOffset = 0) {
     push();
     noStroke();
-    fill(color(60, 60, 60, 150));
+    fill(color(60, 60, 60, 255));
     rect(
       this.position.x - this.width / 2,
       this.position.y + verticalOffset,
@@ -61,7 +61,7 @@ class HealthBar {
       this.height,
       5,
     );
-    fill(color(20, 200, 20, 150));
+    fill(color(20, 200, 20, 200));
     rect(
       this.position.x - (this.width / 2 - this.border),
       this.position.y + this.border + verticalOffset,

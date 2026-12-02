@@ -9,19 +9,23 @@ class Player {
     this.alignmentForce = 0;
     this.cohesionForce = 0;
     this.separationForce = 50;
-
     this.area = [];
     this.area.push(initialArea);
+    this.visual = new LilGuy(0, 0, this.width, 0, 20, 30, 25, 25, 5, true);
+    this.visual.currentColor = (225, 225, 225);
   }
   update() {
     this.keyBoardInput();
-    this.areaUpdate();
-    this.position.add(p5.Vector.mult(this.velocity, 1 / deltaTime));
+    let movement = p5.Vector.mult(this.velocity, 1 / deltaTime);
+    this.visual.move(movement);
+    this.position.add(movement);
+    this.areaUpdate(movement);
   }
 
   draw() {
+    this.visual.draw();
     circle(this.position.x, this.position.y, 30);
-    noFill();
+    // noFill();
   }
 
   keyBoardInput() {
@@ -41,6 +45,8 @@ class Player {
     if (keyIsDown(RIGHT_ARROW)) {
       this.velocity.x += this.maxSpeed;
     }
+
+    this.velocity.setMag(this.maxSpeed);
 
     // space bar code
     if (keyIsDown("Space")) {
@@ -64,7 +70,7 @@ class Player {
    * Keeps the player bounded within the area it currently belongs to.
    * When multiple areas overlap, they get desactivated so that the player can go from one to another.
    */
-  areaUpdate() {
+  areaUpdate(movement) {
     if (this.area.length > 1) {
       for (let i = 0; i < this.area.length; i++) {
         if (!this.area[i].testIsInside(this)) {
@@ -76,7 +82,7 @@ class Player {
       for (let adj of this.area[0].adjacents) {
         if (adj.testIsInside(this)) this.area.push(adj);
       }
-      this.area[0].containPlayer(this);
+      this.area[0].containPlayer(this, movement);
     }
   }
 }
