@@ -149,8 +149,9 @@ class Area {
     )
       collision = true;
 
+    // TODO: fix this: the player can get stuck it is near a corner
     if (collision) {
-      movement.mult(-1.1);
+      movement.mult(-1.2);
       player.visual.move(movement);
       player.position.add(movement);
     }
